@@ -241,7 +241,7 @@ export const ADSGRAM_BLOCKS: AdsgramBlockDef[] = [
     format: 'click_long',
     durationSec: 15,
     requiresClick: true,
-    defaultBlockId: '62767',
+    defaultBlockId: '62847',
     maxPerCycle: 100,
   },
 ];
