@@ -1,0 +1,12 @@
+{
+  "name": "layero-reverse-proxy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Lightweight reverse proxy on Layero forwarding all traffic & Adsgram S2S to dedicated VPS",
+  "scripts": {
+    "dev": "node proxy.mjs",
+    "build": "echo 'Layero proxy ready (no build needed)'",
+    "start": "NODE_ENV=production sh -c 'if command -v bun >/dev/null 2>&1; then exec bun proxy.mjs; else exec node --optimize-for-size --max-old-space-size=64 proxy.mjs; fi'"
+  }
+}
