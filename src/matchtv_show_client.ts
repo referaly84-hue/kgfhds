@@ -1,12 +1,23 @@
-/* Студийная аналитическая телепрограмма «ТВ»: афиша программы (без спойлеров) и запуск эфира (полный разбор конкретного сыгранного тура, следующий тур и прогнозы счёта) */
+/* Студийная аналитическая программа «ТВ»: архив из 3 последних выпусков, комфортное чтение дискуссии экспертов, портреты студии, прогнозы и админ-настройки */
 
 declare global {
   interface Window {
     __RPL_MATCHTV__?: {
       renderMatchTvPage: (app: HTMLElement) => Promise<void>;
+      renderAdminTvTab: (ab: HTMLElement, ov: any, re: () => void) => Promise<void>;
     };
   }
 }
+
+const EXPERT_AVATAR_FALLBACK: Record<string, string> = {
+  cherdantsev: "/assets/aistudio/Georgiy_Cherdantsev_9f2150de.jpg",
+  shnyakin: "/assets/aistudio/2e8ebf1efb61bb6b68f0347d1d691dfe65fe9d61c5cb7404726367_7dd85998.jpg",
+  pisarev: "/assets/aistudio/otmazatsya-prosche-pisarev-s_318758e4.jpg",
+  shirokov: "/assets/aistudio/roman-shirokov-ne-skazal-by-_8b98b888.jpg",
+  lovchev: "/assets/aistudio/22f97f_no_logo_no_text_d0e2cf67.jpg",
+  bubnov: "/assets/aistudio/Alexander_Bubnov_in_Moscow_Feb2015__cropped__31082582.jpg",
+  lapochkin: "/assets/aistudio/ef5e1606644a9fdce96a8f656365c661660860af8b29c337858698_a856ad03.jpg",
+};
 
 function ensureMatchTvStyles() {
   if (typeof document === "undefined") return;
@@ -17,457 +28,539 @@ function ensureMatchTvStyles() {
     document.head.appendChild(st);
   }
   st.textContent = `
-    .mtv-hero {
+    .tv-page {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ─── 3-Episode Archive Switcher ─── */
+    .tv-archive-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 780px) {
+      .tv-archive-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .tv-ep-tab {
+      text-align: left;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.16s, background 0.16s, transform 0.16s;
+    }
+    .tv-ep-tab:hover {
+      border-color: var(--green);
+      background: #fff;
+      transform: translateY(-1px);
+    }
+    .tv-ep-tab.on {
+      background: var(--deep);
+      border-color: var(--deep);
       color: #f8fafc;
-      border-radius: 16px;
-      padding: 24px 26px;
-      margin-bottom: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 18px 40px rgba(7, 11, 22, 0.34);
-      position: relative;
+    }
+    .tv-ep-tab-kicker {
+      font: 700 11px/1.2 Unbounded, sans-serif;
+      letter-spacing: 0.04em;
+      color: var(--green);
+    }
+    .tv-ep-tab.on .tv-ep-tab-kicker {
+      color: #f0c419;
+    }
+    .tv-ep-tab-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      background-size: cover;
-      background-position: center;
     }
-    .mtv-hero-bg-art {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-      opacity: 0.64;
-      filter: saturate(1.25) contrast(1.06);
+    .tv-ep-tab.on .tv-ep-tab-title {
+      color: #ffffff;
     }
-    .mtv-hero-scrim {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(120deg, rgba(6, 10, 20, 0.80) 0%, rgba(10, 16, 32, 0.46) 52%, rgba(6, 10, 20, 0.82) 100%);
+    .tv-ep-tab-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .mtv-hero-inner {
-      position: relative;
-      z-index: 1;
+    .tv-ep-tab.on .tv-ep-tab-sub {
+      color: #cbd5e1;
     }
-    .mtv-meta-strip {
+
+    /* ─── Editorial Masthead & Studio Portraits ─── */
+    .tv-masthead {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--deep);
+      border-radius: 12px;
+      padding: 22px 24px 20px;
+    }
+    .tv-mast-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      font-size: 12.5px;
-      color: #cbd5e1;
-      font-variant-numeric: tabular-nums;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
     }
-    .mtv-live-flag {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: #dc2626;
-      color: #fff;
-      font: 700 11.5px Unbounded, sans-serif;
-      padding: 5px 11px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-    }
-    .mtv-poster-flag {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      color: #fff;
-      font: 700 11.5px Unbounded, sans-serif;
-      padding: 5px 11px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-    }
-    .mtv-live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #fff;
-      animation: mtvPulse 1.2s infinite;
-    }
-    @keyframes mtvPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.8); }
-    }
-    .mtv-arch-flag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #e2e8f0;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 6px;
-      white-space: nowrap;
-    }
-    .mtv-tagline {
-      font: 700 11px Unbounded, sans-serif;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-top: 12px;
-    }
-    .mtv-title {
-      font: 800 clamp(22px, 2.5vw, 30px)/1.2 Unbounded, sans-serif;
-      margin: 6px 0 4px;
-      color: #ffffff;
-      text-wrap: balance;
-    }
-    .mtv-dedication {
-      font-size: 15.5px;
-      font-weight: 700;
-      color: #fef08a;
-      margin-bottom: 4px;
-    }
-    .mtv-sub {
-      font-size: 13.5px;
-      color: #e2e8f0;
-      line-height: 1.5;
-    }
-    .mtv-poster-wrap {
-      margin-top: 16px;
-      display: grid;
-      grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-      background: rgba(6, 10, 20, 0.74);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 14px;
-      padding: 16px;
-      backdrop-filter: blur(8px);
-    }
-    @media (max-width: 920px) {
-      .mtv-poster-wrap {
-        grid-template-columns: 1fr;
-      }
-    }
-    .mtv-poster-frame {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    .tv-brand-line {
       display: flex;
       align-items: center;
-      justify-content: center;
-      cursor: zoom-in;
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
     }
-    .mtv-poster-frame:hover {
-      transform: translateY(-2px);
+    .tv-brand-mark {
+      font: 800 12px/1 Unbounded, sans-serif;
+      letter-spacing: 0.06em;
+      color: var(--deep);
+      text-transform: uppercase;
     }
-    .mtv-poster-img {
+    .tv-mast-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tv-text-btn {
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--deep);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .tv-text-btn:hover {
+      background: var(--soft);
+      border-color: var(--green);
+    }
+    .tv-title {
+      font: 800 clamp(21px, 2.4vw, 29px)/1.22 Unbounded, sans-serif;
+      color: var(--deep);
+      margin: 0 0 8px;
+      text-wrap: balance;
+    }
+    .tv-lead {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ink);
+      max-width: 68ch;
+      margin: 0;
+    }
+    .tv-double-note {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #92400e;
+    }
+
+    /* ─── Studio Cast Strip with Portraits ─── */
+    .tv-cast-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .tv-cast-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tv-cast-kicker {
+      font: 700 11px/1 Unbounded, sans-serif;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .tv-cast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .tv-expert-card {
+      text-align: left;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .tv-expert-card:hover {
+      background: #fff;
+      border-color: var(--green);
+    }
+    .tv-expert-card.on {
+      background: #ecfdf5;
+      border-color: var(--green);
+    }
+    .tv-portrait-wrap {
+      position: relative;
+      width: 48px;
+      height: 54px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--deep);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+    }
+    .tv-portrait-wrap.sm {
+      width: 40px;
+      height: 44px;
+      border-radius: 7px;
+    }
+    .tv-portrait-wrap.xs {
+      width: 28px;
+      height: 30px;
+      border-radius: 6px;
+    }
+    .tv-portrait-wrap.lg {
+      width: 72px;
+      height: 84px;
+      border-radius: 10px;
+    }
+    .tv-portrait-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 20%;
       display: block;
     }
-    .mtv-poster-fallback {
-      position: relative;
+    .tv-portrait-fallback {
       width: 100%;
       height: 100%;
-      padding: 20px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      color: #f8fafc;
-      font-size: 13px;
-      line-height: 1.45;
-      background-size: cover;
-      background-position: center;
+      color: #fff;
+      font: 700 12px Unbounded, sans-serif;
     }
-    .mtv-poster-actions {
+    .tv-expert-name {
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .tv-expert-sub {
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: var(--muted);
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ─── Main Editorial Two-Column Reader ─── */
+    .tv-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .tv-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .tv-reader-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 24px 24px;
+    }
+    .tv-reader-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-top: 10px;
       flex-wrap: wrap;
+      margin-bottom: 12px;
     }
-    .mtv-agenda-list {
-      margin: 10px 0 0;
-      padding: 0;
-      list-style: none;
+    .tv-reader-title {
+      font: 700 17px/1.3 Unbounded, sans-serif;
+      color: var(--deep);
+      margin: 0;
+    }
+    .tv-section-tabs {
       display: flex;
-      flex-direction: column;
+      gap: 14px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 6px;
     }
-    .mtv-agenda-list li {
+    .tv-sec-tab {
+      background: none;
+      border: 0;
+      padding: 4px 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tv-sec-tab:hover {
+      color: var(--deep);
+    }
+    .tv-sec-tab.on {
+      color: var(--deep);
+      border-bottom-color: var(--green);
+    }
+
+    .tv-chapter-divider {
+      margin: 22px 0 8px;
+      padding: 10px 0 8px;
+      border-top: 2px solid var(--deep);
+      border-bottom: 1px solid var(--line);
+    }
+    .tv-chapter-divider:first-child {
+      margin-top: 8px;
+      border-top: 0;
+    }
+    .tv-chapter-title {
+      font: 700 14.5px/1.35 Unbounded, sans-serif;
+      color: var(--deep);
+    }
+    .tv-chapter-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tv-replica {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .tv-replica:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .tv-replica-content {
+      min-width: 0;
+      flex: 1;
+    }
+    .tv-replica-meta {
       display: flex;
       align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .tv-replica-speaker {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .tv-replica-topic {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tv-replica-text {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink);
+      max-width: 65ch;
+      margin: 0;
+    }
+    .tv-pred-inline {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      font-size: 13px;
-      color: #f1f5f9;
-      padding: 7px 2px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-      line-height: 1.4;
+      flex-wrap: wrap;
+      max-width: 65ch;
     }
-    .mtv-agenda-list li:last-child {
-      border-bottom: none;
+
+    /* ─── Right Editorial Sidebar ─── */
+    .tv-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-    .mtv-agenda-num {
-      font: 700 11.5px "JetBrains Mono", monospace;
+    .tv-rail-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .tv-rail-card h3 {
+      font: 700 14.5px/1.3 Unbounded, sans-serif;
+      color: var(--deep);
+      margin: 0 0 10px;
+    }
+    .tv-rail-row {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .tv-rail-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .tv-rail-row:first-of-type {
+      padding-top: 2px;
+    }
+    .tv-score-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font: 800 13px/1 Unbounded, sans-serif;
       font-variant-numeric: tabular-nums;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: var(--deep);
+      color: #f0c419;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
       flex-shrink: 0;
     }
-    .mtv-lightbox {
+
+    /* ─── Lightbox Poster Modal ─── */
+    .tv-lightbox {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: rgba(3, 6, 14, 0.88);
+      background: rgba(5, 10, 16, 0.88);
       backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-    .mtv-lightbox-inner {
-      max-width: 1120px;
+    .tv-lightbox-inner {
+      max-width: 1080px;
       width: 100%;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .mtv-lightbox-img {
+    .tv-lightbox-img {
       width: 100%;
       height: auto;
-      max-height: 84vh;
+      max-height: 82vh;
       object-fit: contain;
-      border-radius: 12px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
-    .mtv-prog-track {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-      margin-top: 14px;
-    }
-    .mtv-prog-fill {
-      height: 100%;
-      transition: width 0.4s ease;
-    }
-    .mtv-admin-bar {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .mtv-admin-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .mtv-round-select {
-      background: rgba(15, 23, 42, 0.9);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 12.5px;
-      min-width: 220px;
-      max-width: 100%;
-      width: auto;
-    }
-    .mtv-slot-select {
-      background: rgba(15, 23, 42, 0.9);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 12.5px;
-      width: auto;
-    }
-    .mtv-time-input {
-      background: rgba(15, 23, 42, 0.9);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 7px;
-      padding: 6px 9px;
-      font-size: 12.5px;
-      width: auto;
-      font-variant-numeric: tabular-nums;
-    }
-    .mtv-error-box {
-      background: rgba(153, 27, 27, 0.42);
-      border: 1px solid rgba(248, 113, 113, 0.5);
-      color: #fecaca;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    .mtv-cast-grid {
+
+    /* ─── Admin TV Studio Tab ─── */
+    .tv-admin-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
     }
-    .mtv-expert-card {
+    .tv-admin-expert-card {
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 14px;
       display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
+      gap: 12px;
+      align-items: flex-start;
     }
-    .mtv-expert-card:hover {
-      border-color: var(--green);
-      transform: translateY(-1px);
-    }
-    .mtv-expert-card.speaking {
-      border-color: #dc2626;
-      background: #fff5f5;
-      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16);
-    }
-    .mtv-expert-card.filtered {
-      border-color: #1d4ed8;
-      background: #eff6ff;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
-    }
-    .mtv-ava {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      color: #fff;
-      font: 700 12px Unbounded, sans-serif;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .mtv-spotlight {
-      background: linear-gradient(135deg, #101827 0%, #1c2436 100%);
-      color: #f8fafc;
-      border-radius: 12px;
-      padding: 16px 18px;
-      margin-bottom: 14px;
-      border: 1px solid rgba(220, 38, 38, 0.55);
-    }
-    .mtv-preshow-box {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #f8fafc;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 14px;
-    }
-    .mtv-feed {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 820px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-    .mtv-line {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px 14px;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .mtv-line.active-line {
-      background: #fffbeb;
-      border-color: #f59e0b;
-    }
-    .mtv-pred-card {
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 11px 13px;
-      margin-bottom: 9px;
-    }
-    .mtv-moment-card {
-      background: var(--soft);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 9px;
-    }
-    .mtv-score-box {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font: 800 13px/1 Unbounded, sans-serif;
-      font-variant-numeric: tabular-nums;
-      padding: 6px 10px;
-      border-radius: 7px;
-      background: #0d2f21;
-      color: #fde047;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-    }
-    .mtv-act-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .mtv-act-btn {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--ink);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .mtv-act-btn.on {
-      background: var(--deep);
-      color: #fff;
-      border-color: var(--deep);
-    }
-    .mtv-inline-meta {
-      font-size: 12px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .mtv-sep {
-      margin: 0 5px;
-      opacity: 0.55;
+
+    @media (max-width: 640px) {
+      .tv-masthead,
+      .tv-reader-card {
+        padding: 16px;
+      }
+      .tv-cast-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tv-replica {
+        gap: 10px;
+      }
     }
   `;
 }
 
-function genMethodLabel(generatedBy?: string): string {
-  if (generatedBy === "ai") return "Сгенерировано ИИ";
-  if (generatedBy === "hybrid") return "ИИ + студийная калибровка";
-  return "Резервный сценарий";
+function renderPortraitHtml(
+  e: (s: any) => string,
+  person: { id?: string; speakerId?: string; name?: string; speakerName?: string; avatarUrl?: string; accent?: string; initials?: string },
+  size: "xs" | "sm" | "md" | "lg" = "md"
+): string {
+  const pid = person.id || person.speakerId || "";
+  const fullName = person.name || person.speakerName || "Эксперт";
+  const src = person.avatarUrl || EXPERT_AVATAR_FALLBACK[pid] || "";
+  const initials =
+    person.initials ||
+    fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || "")
+      .join("") ||
+    "ТВ";
+  const accent = person.accent || "#1b5c3f";
+  const sizeClass = size === "md" ? "" : ` ${size}`;
+  if (!src) {
+    return `
+      <div class="tv-portrait-wrap${sizeClass}">
+        <div class="tv-portrait-fallback" style="background:${e(accent)}">${e(initials)}</div>
+      </div>
+    `;
+  }
+  return `
+    <div class="tv-portrait-wrap${sizeClass}">
+      <img
+        class="tv-portrait-img"
+        src="${e(src)}"
+        alt="${e(fullName)}"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';"
+      />
+      <div class="tv-portrait-fallback" style="display:none;background:${e(accent)}">${e(initials)}</div>
+    </div>
+  `;
 }
 
-function resolveClientArtwork(ep?: any): string {
-  if (ep?.artworkUrl) return String(ep.artworkUrl);
-  const tid = ep?.theme?.id;
-  if (ep?.slotType === "daytime" || tid === "fnl_cup_grit") {
-    return "/src/assets/images/poster_daytime_golden_1796060064270.jpg";
+function slotDisplayLabel(ep: any): string {
+  return String(ep?.showBrand || (ep?.slotType === "daytime" ? "Дневной разбор" : "Ночной разбор"));
+}
+
+function expertRoleHint(ex: any): string {
+  if (ex?.id === "lapochkin" || ex?.poolKind === "referee") {
+    return "Судейство · экс-арбитр ФИФА";
   }
-  if (tid === "crown_race") {
-    return "/src/assets/images/poster_emerald_crown_1796060063410.jpg";
+  if (ex?.poolKind === "veteran_random") {
+    return ex?.id === "bubnov" ? "Гость эфира · ТТД и дисциплина" : "Гость эфира · характер и школа";
   }
-  if (tid === "moments_var" || tid === "scorers_spotlight") {
-    return "/src/assets/images/poster_studio_azure_1796060063270.jpg";
-  }
-  return "/src/assets/images/poster_night_derby_1796060063361.jpg";
+  return ex?.specialty ? String(ex.specialty).split(",")[0] : "Участник студии";
 }
 
 async function renderMatchTvPage(appEl: HTMLElement) {
@@ -475,24 +568,12 @@ async function renderMatchTvPage(appEl: HTMLElement) {
   if (!APP) return;
   const { api, e, toast, S } = APP;
   ensureMatchTvStyles();
-
-  let activeTimer: ReturnType<typeof setInterval> | null = null;
-  const stopTimer = () => {
-    if (activeTimer) {
-      clearInterval(activeTimer);
-      activeTimer = null;
-    }
-  };
-  (S as any).matchCleanup = stopTimer;
+  (S as any).matchCleanup = null;
 
   let data = await api("/tv/current").catch((err: any) => ({ ok: 0, error: err?.message || "Ошибка загрузки" }));
   if (!appEl.isConnected) return;
 
   let currentEp: any = data?.episode || null;
-  let serverOffsetMs = data?.serverNow ? data.serverNow - Date.now() : 0;
-  let viewMode: "live" | "full" | "replay" = "live";
-  let replaySpeed = 1;
-  let replayStartedClientMs = Date.now();
   let actFilter: number | "all" = "all";
   let speakerFilter = "";
   let selectedRoundKey = currentEp?.focusedRound?.roundKey || data?.availablePlayedRounds?.[0]?.roundKey || "";
@@ -500,440 +581,306 @@ async function renderMatchTvPage(appEl: HTMLElement) {
     currentEp?.slotType === "daytime" || (data?.doubleRoundInfo?.isDoubleRoundDay && data?.scheduleConfig?.secondSlotMode !== "disabled")
       ? "daytime"
       : "midnight";
+  let adminOpen = false;
   let genErrorMsg = "";
-  let schedSaveMsg = "";
-
   const isAdmin = S.me?.role === "admin";
 
-  const computePlaybackState = () => {
-    if (!currentEp) {
-      return {
-        isPosterWaiting: false,
-        isAirLive: false,
-        elapsedSec: 0,
-        visibleLines: [] as any[],
-        currentLine: null as any,
-        progressPct: 0,
-      };
-    }
-    const dur = Math.max(1, Number(currentEp.durationSec || 720));
-    const lines: any[] = Array.isArray(currentEp.lines) ? currentEp.lines : [];
-    const nowServerMs = Date.now() + serverOffsetMs;
-    const airStart = Number(currentEp.airStartedAt || 0);
-    const isPosterWaiting = airStart === 0;
-    const liveElapsed = airStart > 0 ? Math.max(0, Math.floor((nowServerMs - airStart) / 1000)) : 0;
-    const isAirLive = airStart > 0 && liveElapsed < dur;
+  const catalogById = new Map<string, any>(
+    (Array.isArray(data?.expertsCatalog) ? data.expertsCatalog : []).map((x: any) => [x.id, x])
+  );
 
-    let effectiveElapsed = dur;
-    if (viewMode === "full") {
-      effectiveElapsed = dur;
-    } else if (viewMode === "replay") {
-      effectiveElapsed = Math.min(dur, Math.floor(((Date.now() - replayStartedClientMs) / 1000) * replaySpeed));
-    } else if (isPosterWaiting) {
-      effectiveElapsed = 0;
-    } else {
-      effectiveElapsed = isAirLive ? liveElapsed : dur;
-    }
-
-    const visibleLines =
-      viewMode === "full" || (!isAirLive && !isPosterWaiting && viewMode === "live")
-        ? lines
-        : isPosterWaiting && viewMode === "live"
-          ? []
-          : lines.filter((l) => Number(l.startSec || 0) <= effectiveElapsed);
-
-    const currentLine =
-      (isAirLive || viewMode === "replay") && visibleLines.length
-        ? visibleLines[visibleLines.length - 1]
-        : !isPosterWaiting && lines.length
-          ? lines[lines.length - 1]
-          : null;
-
-    const progressPct = Math.max(0, Math.min(100, Math.round((effectiveElapsed / dur) * 100)));
-
-    return { isPosterWaiting, isAirLive, elapsedSec: effectiveElapsed, visibleLines, currentLine, progressPct };
-  };
-
-  const renderRoundSelectHtml = (rounds: any[]) => {
-    if (!rounds.length) {
-      return `<select id="mtv_round_select" class="mtv-round-select" disabled><option value="">Нет сыгранных туров</option></select>`;
-    }
-    return `
-      <select id="mtv_round_select" class="mtv-round-select" aria-label="Сыгранный тур для разбора">
-        ${rounds.map((r: any) => {
-          const sel = r.roundKey === selectedRoundKey ? "selected" : "";
-          const statusNote = r.isComplete ? "полный тур" : `${r.playedCount}/${r.totalInRound} матчей`;
-          return `<option value="${e(r.roundKey)}" ${sel}>${e(r.displayTitle)} (${statusNote}${r.latestDate ? ` · ${e(r.latestDate)}` : ""})</option>`;
-        }).join("")}
-      </select>
-    `;
-  };
-
-  const renderSlotSelectHtml = () => {
-    return `
-      <select id="mtv_slot_select" class="mtv-slot-select" aria-label="Слот выпуска">
-        <option value="midnight" ${selectedSlotType === "midnight" ? "selected" : ""}>Основной выпуск (Ночной разбор)</option>
-        <option value="daytime" ${selectedSlotType === "daytime" ? "selected" : ""}>Доп. выпуск дня (Дневной/вечерний разбор)</option>
-      </select>
-    `;
-  };
-
-  const renderScheduleRowHtml = () => {
-    const sc = data?.scheduleConfig || { secondSlotMode: "auto_on_round_or_time", secondSlotTime: "18:00", posterLeadMinutes: 4 };
-    return `
-      <div class="mtv-admin-row" style="font-size:12px;color:#cbd5e1">
-        <span style="white-space:nowrap">Если 2 тура в день:</span>
-        <select id="mtv_sched_mode" class="mtv-slot-select" aria-label="Правило второго выпуска в день">
-          <option value="auto_on_round_or_time" ${sc.secondSlotMode === "auto_on_round_or_time" ? "selected" : ""}>Авто после 1-го тура или по графику</option>
-          <option value="fixed_time" ${sc.secondSlotMode === "fixed_time" ? "selected" : ""}>По заданному времени</option>
-          <option value="disabled" ${sc.secondSlotMode === "disabled" ? "selected" : ""}>Только основной выпуск</option>
-        </select>
-        <input type="time" id="mtv_sched_time" class="mtv-time-input" value="${e(sc.secondSlotTime || "18:00")}" aria-label="Время дополнительного выпуска" ${sc.secondSlotMode === "disabled" ? "disabled" : ""} />
-        <button class="btn sm alt" id="mtv_save_sched" style="white-space:nowrap">Сохранить график</button>
-        ${schedSaveMsg ? `<span style="color:#86efac">${e(schedSaveMsg)}</span>` : ""}
+  const openPosterZoom = () => {
+    if (!currentEp) return;
+    const existing = document.getElementById("tv_poster_modal");
+    if (existing) existing.remove();
+    const src = `/api/tv/poster/${encodeURIComponent(currentEp.id)}.png?v=${encodeURIComponent(String(currentEp.posterPublishedAt || currentEp.createdAt || 1))}&r=5`;
+    const modal = document.createElement("div");
+    modal.id = "tv_poster_modal";
+    modal.className = "tv-lightbox";
+    modal.innerHTML = `
+      <div class="tv-lightbox-inner">
+        <div class="row sp" style="color:#f8fafc;gap:10px;flex-wrap:wrap">
+          <span style="font-weight:700;font-size:14px">${e(currentEp.title || "Афиша программы ТВ")}</span>
+          <div class="row" style="gap:8px">
+            <a class="btn sm alt" href="${src}" download="afisha-tv-${currentEp.episodeNumber}.png" style="text-decoration:none;white-space:nowrap">Скачать PNG</a>
+            <button type="button" class="btn sm" id="tv_poster_modal_close" style="white-space:nowrap">Закрыть ✕</button>
+          </div>
+        </div>
+        <img class="tv-lightbox-img" src="${src}" alt="Афиша выпуска ТВ" referrerPolicy="no-referrer" />
       </div>
     `;
+    document.body.appendChild(modal);
+    const closeModal = () => modal.remove();
+    document.getElementById("tv_poster_modal_close")?.addEventListener("click", closeModal);
+    modal.addEventListener("click", (ev) => {
+      if (ev.target === modal) closeModal();
+    });
   };
 
   const renderAll = () => {
-    if (!appEl.isConnected) {
-      stopTimer();
-      return;
-    }
+    if (!appEl.isConnected) return;
 
-    const pb = computePlaybackState();
-    const archiveMeta: any[] = Array.isArray(data?.archiveMeta) ? data.archiveMeta : [];
+    const archiveMeta: any[] = (Array.isArray(data?.archiveMeta) ? data.archiveMeta : []).slice(0, 3);
     const leaderboard: any[] = Array.isArray(data?.expertLeaderboard) ? data.expertLeaderboard : [];
     const availableRounds: any[] = Array.isArray(data?.availablePlayedRounds) ? data.availablePlayedRounds : [];
-    const sc = data?.scheduleConfig || { secondSlotMode: "auto_on_round_or_time", secondSlotTime: "18:00", posterLeadMinutes: 4 };
-    const doubleInfo = data?.doubleRoundInfo || { isDoubleRoundDay: false, reason: "" };
+    const expertsCatalog: any[] = Array.isArray(data?.expertsCatalog) ? data.expertsCatalog : [];
+    const sc = data?.scheduleConfig || { secondSlotMode: "auto_on_round_or_time", secondSlotTime: "18:00" };
+    const doubleInfo = data?.doubleRoundInfo || { isDoubleRoundDay: false };
 
     if (availableRounds.length && !availableRounds.some((r) => r.roundKey === selectedRoundKey)) {
       selectedRoundKey = availableRounds[0].roundKey;
     }
 
     if (!currentEp) {
-      const emptyHeroArt = "/src/assets/images/poster_studio_azure_1796060063270.jpg";
       appEl.innerHTML = `
-        <div class="mtv-hero" style="background:linear-gradient(135deg,#090e1a 0%,#121c30 58%,#2a0d16 100%)">
-          <img class="mtv-hero-bg-art" src="${emptyHeroArt}" alt="" aria-hidden="true" referrerPolicy="no-referrer" />
-          <div class="mtv-hero-scrim"></div>
-          <div class="mtv-hero-inner">
-          <div class="mtv-tagline" style="color:#fbbf24">ТВ · СТУДИЙНАЯ ПРОГРАММА</div>
-          <h1 class="mtv-title">Аналитическая телепрограмма «Ночной разбор»</h1>
-          <div class="mtv-sub">
-            Сначала выходит афиша без спойлеров, а затем запускается основной студийный эфир.
-            ${sc.secondSlotMode !== "disabled"
-              ? `Если на один день выпадает 2 тура, для первого тура выходит отдельный дополнительный выпуск, а для второго — основной.`
-              : ""}
+        <div class="tv-page">
+          <div class="tv-masthead">
+            <div class="tv-mast-top">
+              <div class="tv-brand-line">
+                <span class="tv-brand-mark">ТВ</span>
+                <span>Аналитическая студия · разборы туров и прогнозы</span>
+              </div>
+              ${isAdmin ? `<button type="button" class="tv-text-btn" id="tv_open_admin_panel">Настройки ТВ в админке</button>` : ""}
+            </div>
+            <h1 class="tv-title">Студия «ТВ»</h1>
+            <p class="tv-lead">
+              Здесь выходят три свежих выпуска с разбором сыгранных туров, судейских эпизодов с Сергеем Лапочкиным и точными прогнозами экспертов.
+              ${sc.secondSlotMode !== "disabled" ? "При двух турах в день предусмотрен дополнительный дневной выпуск." : ""}
+            </p>
+            ${doubleInfo.isDoubleRoundDay ? `<div class="tv-double-note">Сегодня 2 тура в один день — активен двойной график выпусков.</div>` : ""}
+
+            <div class="tv-cast-section">
+              <div class="tv-cast-head">
+                <span class="tv-cast-kicker">Эксперты и гости студии</span>
+              </div>
+              <div class="tv-cast-grid">
+                ${expertsCatalog.map((ex: any) => `
+                  <div class="tv-expert-card" style="cursor:default">
+                    ${renderPortraitHtml(e, ex, "md")}
+                    <div style="min-width:0">
+                      <div class="tv-expert-name">${e(ex.name)}</div>
+                      <div class="tv-expert-sub">${e(expertRoleHint(ex))}</div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
           </div>
-          ${doubleInfo.isDoubleRoundDay ? `
-            <div style="margin-top:10px;font-size:12.5px;color:#fde047">
-              Сегодня двойной игровой день (2 тура): для 1-го тура предусмотрен отдельный дополнительный выпуск, для 2-го — основной выпуск дня.
-            </div>
-          ` : ""}
-          ${availableRounds.length ? `
-            <div style="margin-top:10px;font-size:13px;color:#e2e8f0">
-              Доступно сыгранных туров для ИИ-разбора: <b>${availableRounds.length}</b> (ближайший: <b>${e(availableRounds[0].displayTitle)}</b>, ${availableRounds[0].playedCount} матчей).
-            </div>
-          ` : ""}
+
           ${isAdmin ? `
-            <div class="mtv-admin-bar">
-              <div class="mtv-admin-row">
-                ${renderRoundSelectHtml(availableRounds)}
-                ${renderSlotSelectHtml()}
-                <button class="btn sm alt" id="mtv_gen_poster" style="white-space:nowrap">Выпустить афишу (ИИ)</button>
-                <button class="btn sm" id="mtv_gen_now" style="background:#dc2626;white-space:nowrap">Сгенерировать выпуск по туру (ИИ)</button>
+            <div class="tv-rail-card">
+              <h3 style="margin-bottom:8px">Выпустить первый разбор «ТВ»</h3>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <select id="tv_quick_round" style="width:auto;min-width:220px">
+                  ${availableRounds.length
+                    ? availableRounds.map((r: any) => `<option value="${e(r.roundKey)}" ${r.roundKey === selectedRoundKey ? "selected" : ""}>${e(r.displayTitle)} (${r.playedCount}/${r.totalInRound})</option>`).join("")
+                    : `<option value="">Нет сыгранных туров</option>`}
+                </select>
+                <select id="tv_quick_slot" style="width:auto">
+                  <option value="midnight" ${selectedSlotType === "midnight" ? "selected" : ""}>Ночной разбор</option>
+                  <option value="daytime" ${selectedSlotType === "daytime" ? "selected" : ""}>Дневной разбор</option>
+                </select>
+                <button type="button" class="btn sm red" id="tv_quick_gen">Сгенерировать выпуск (ИИ)</button>
               </div>
-              ${renderScheduleRowHtml()}
-              <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:#e2e8f0;font-weight:500;font-size:12.5px;width:auto">
-                <input type="checkbox" id="mtv_pub_tg" style="width:auto" checked> Дублировать в Telegram «ТВ»
-              </label>
-              ${genErrorMsg ? `<div class="mtv-error-box">${e(genErrorMsg)}</div>` : ""}
+              ${genErrorMsg ? `<div class="small" style="color:#b91c1c;margin-top:8px">${e(genErrorMsg)}</div>` : ""}
             </div>
-          ` : `
-            <div style="margin-top:14px;font-size:13px;color:#cbd5e1">
-              Выпуск ещё не сформирован. Войдите как администратор, чтобы запустить ИИ-генерацию разбора конкретного тура, или дождитесь плановой афиши.
-            </div>
-          `}
-          </div>
+          ` : `<div class="empty">Выпуски ещё не опубликованы — свежие разборы появятся после ближайшего тура.</div>`}
         </div>
-        <div class="panel">
-          <h3>Состав экспертов студии «ТВ»</h3>
-          <div class="mtv-cast-grid">
-            ${(data?.expertsCatalog || []).map((ex: any) => `
-              <div class="mtv-expert-card">
-                <span class="mtv-ava" style="background:${e(ex.accent)}">${e(ex.initials)}</span>
-                <div style="min-width:0">
-                  <div style="font-weight:700;font-size:13.5px">${e(ex.name)}</div>
-                  <div class="small muted">${e(ex.badge)} · ${e(ex.specialty)}</div>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        </div>`;
+      `;
       bindEvents();
       return;
     }
 
-    const th = currentEp.theme || {
-      bgStart: "#090e1a",
-      bgMid: "#121c30",
-      bgEnd: "#2a0d16",
-      accentPrimary: "#dc2626",
-      accentSecondary: "#f59e0b",
-      badgeBg: "#dc2626",
-      tagline: "АФИША ПРОГРАММЫ · ТВ",
-      dedicationTitle: currentEp.subtitle || "Разбор сыгранного тура",
-      dedicationSubtitle: "Разбор моментов, следующего тура и сценариев матчей",
-    };
-
-    const epBrand = String(currentEp.showBrand || (currentEp.slotType === "daytime" ? "Дневной разбор" : "Ночной разбор"));
-    const epBrandUpper = epBrand.toUpperCase();
+    const th = currentEp.theme || {};
+    const epBrand = slotDisplayLabel(currentEp);
     const focusedRound = currentEp.focusedRound || null;
     const roundTitle = focusedRound?.displayTitle || currentEp.snapshotMeta?.focusedRoundTitle || "Сыгранный тур";
-    const hideSpoilersInPreShow = pb.isPosterWaiting && viewMode === "live";
+    const castList: any[] = (currentEp.cast || []).map((c: any) => {
+      const cat = catalogById.get(c.id);
+      return cat ? { ...cat, ...c, avatarUrl: c.avatarUrl || cat.avatarUrl } : c;
+    });
 
-    const filteredLines = pb.visibleLines.filter((ln) => {
+    const allLines: any[] = Array.isArray(currentEp.lines) ? currentEp.lines : [];
+    const filteredLines = allLines.filter((ln) => {
       if (actFilter !== "all" && ln.actIndex !== actFilter) return false;
       if (speakerFilter && ln.speakerId !== speakerFilter) return false;
       return true;
     });
 
-    const isStreamingNow = pb.isAirLive || (viewMode === "replay" && pb.elapsedSec < Number(currentEp.durationSec || 720));
-    const displayLines = isStreamingNow ? [...filteredLines].reverse() : filteredLines;
+    const actsByIndex = new Map<number, any>((currentEp.acts || []).map((a: any) => [a.actIndex, a]));
     const predMap = new Map<string, any>((currentEp.predictions || []).map((p: any) => [p.id, p]));
-    const posterAgenda: string[] = Array.isArray(currentEp.posterAgenda) && currentEp.posterAgenda.length
-      ? currentEp.posterAgenda
-      : (currentEp.highlights || []);
+    const castById = new Map<string, any>(castList.map((c: any) => [c.id, c]));
 
-    const posterSrc = `/api/tv/poster/${encodeURIComponent(currentEp.id)}.png?v=${encodeURIComponent(String(currentEp.posterPublishedAt || currentEp.createdAt || 1))}&r=4`;
-    const epArtUrl = resolveClientArtwork(currentEp);
+    let lastRenderedAct = -1;
+    const transcriptHtml = filteredLines.map((ln: any) => {
+      const spProf = castById.get(ln.speakerId) || catalogById.get(ln.speakerId) || {};
+      const predObj = ln.predictionId ? predMap.get(ln.predictionId) : null;
+      const showChapter = actFilter === "all" && ln.actIndex !== lastRenderedAct;
+      if (showChapter) lastRenderedAct = ln.actIndex;
+      const actMeta = actsByIndex.get(ln.actIndex);
+      const chapterBlock = showChapter
+        ? `
+          <div class="tv-chapter-divider">
+            <div class="tv-chapter-title">${e(actMeta?.title || ln.actTitle)}</div>
+            ${actMeta?.subtitle ? `<div class="tv-chapter-sub">${e(actMeta.subtitle)}</div>` : ""}
+          </div>
+        `
+        : "";
+
+      return `
+        ${chapterBlock}
+        <article class="tv-replica">
+          ${renderPortraitHtml(e, {
+            id: ln.speakerId,
+            name: ln.speakerName,
+            avatarUrl: spProf.avatarUrl,
+            accent: ln.accent || spProf.accent,
+            initials: spProf.initials,
+          }, "sm")}
+          <div class="tv-replica-content">
+            <div class="tv-replica-meta">
+              <span class="tv-replica-speaker" style="color:${e(ln.accent || "var(--deep)")}">${e(ln.speakerName)}</span>
+              ${ln.topicTag ? `<span class="tv-replica-topic">· ${e(ln.topicTag)}</span>` : ""}
+            </div>
+            <p class="tv-replica-text">${e(ln.text)}</p>
+            ${predObj ? `
+              <div class="tv-pred-inline">
+                <div style="font-size:13px">
+                  <b>Прогноз:</b> <a href="#/match/${e(predObj.fixtureId)}" style="font-weight:600">${e(predObj.homeName)} — ${e(predObj.awayName)}</a>
+                  <span class="muted"> · ${e(predObj.scenarioTitle)}</span>
+                </div>
+                <span class="tv-score-box">${e(predObj.predictedScore)}</span>
+              </div>
+            ` : ""}
+          </div>
+        </article>
+      `;
+    }).join("");
 
     appEl.innerHTML = `
-      <div class="mtv-hero" style="background:linear-gradient(135deg,${e(th.bgStart)} 0%,${e(th.bgMid)} 56%,${e(th.bgEnd)} 100%)">
-        <img class="mtv-hero-bg-art" src="${e(epArtUrl)}" alt="" aria-hidden="true" referrerPolicy="no-referrer" />
-        <div class="mtv-hero-scrim"></div>
-        <div class="mtv-hero-inner">
-        <div class="mtv-meta-strip">
-          <div class="row" style="gap:10px;flex-wrap:wrap">
-            ${pb.isAirLive
-              ? `<span class="mtv-live-flag"><span class="mtv-live-dot"></span>В ЭФИРЕ ТВ</span>`
-              : pb.isPosterWaiting
-                ? `<span class="mtv-poster-flag" style="background:${e(th.badgeBg || "#d97706")}">АФИША ПРОГРАММЫ</span>`
-                : viewMode === "replay" && isStreamingNow
-                  ? `<span class="mtv-live-flag" style="background:#d97706"><span class="mtv-live-dot"></span>ПОВТОР ЭФИРА · ${replaySpeed}x</span>`
-                  : `<span class="mtv-arch-flag">ЗАПИСЬ ВЫПУСКА №${currentEp.episodeNumber} · ${e(epBrandUpper)}</span>`}
-            <span>${e(currentEp.dateLabelRu)} · ${e(roundTitle)} · ${e(genMethodLabel(currentEp.generatedBy))}</span>
-          </div>
-        </div>
-
-        <div class="mtv-tagline" style="color:${e(th.accentSecondary || "#fbbf24")}">${e(th.tagline || "")}</div>
-        <h1 class="mtv-title">${e(currentEp.title)}</h1>
-        <div class="mtv-dedication">${e(th.dedicationTitle || "")}</div>
-        <div class="mtv-sub">${e(th.dedicationSubtitle || currentEp.subtitle || "")}</div>
-        ${doubleInfo.isDoubleRoundDay ? `
-          <div style="margin-top:8px;font-size:12.5px;color:#fde047">
-            Сегодня 2 тура в один день: первый выпуск выходит отдельным дополнительным слотом, второй — основным выпуском дня.
-          </div>
+      <div class="tv-page">
+        ${archiveMeta.length ? `
+          <nav class="tv-archive-strip" aria-label="Последние 3 выпуска ТВ">
+            ${archiveMeta.map((ep: any, idx: number) => {
+              const isSelected = ep.id === currentEp.id;
+              const slotName = slotDisplayLabel(ep);
+              return `
+                <button type="button" class="tv-ep-tab ${isSelected ? "on" : ""}" data-load-ep="${e(ep.id)}">
+                  <span class="tv-ep-tab-kicker">Выпуск №${ep.episodeNumber} · ${e(ep.dateLabelRu)}${idx === 0 ? " · Свежий" : ""}</span>
+                  <span class="tv-ep-tab-title">${e(ep.focusedRoundTitle || ep.dedicationTitle || ep.title)}</span>
+                  <span class="tv-ep-tab-sub">${e(slotName)}${ep.dedicationTitle ? ` · ${e(ep.dedicationTitle)}` : ""}</span>
+                </button>
+              `;
+            }).join("")}
+          </nav>
         ` : ""}
 
-        <div class="mtv-poster-wrap">
-          <div>
-            <div class="mtv-poster-frame" id="mtv_poster_open" title="Нажмите, чтобы открыть афишу крупно">
-              <img
-                class="mtv-poster-img"
-                src="${posterSrc}"
-                alt="Афиша программы ${e(epBrand)} — выпуск №${currentEp.episodeNumber}"
-                referrerPolicy="no-referrer"
-                onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';"
-              />
-              <div class="mtv-poster-fallback" style="display:none;background-image:linear-gradient(rgba(6,10,20,0.62),rgba(6,10,20,0.82)),url('${e(epArtUrl)}')">
-                <div style="font:800 16px Unbounded,sans-serif;color:#fde047;margin-bottom:6px">ТВ · ${e(epBrandUpper)}</div>
-                <div style="font-weight:700">Афиша выпуска №${currentEp.episodeNumber} · ${e(roundTitle)}</div>
-              </div>
+        <header class="tv-masthead" style="${th.accentPrimary ? `border-top-color:${e(th.accentPrimary)}` : ""}">
+          <div class="tv-mast-top">
+            <div class="tv-brand-line">
+              <span class="tv-brand-mark">ТВ · ${e(epBrand)}</span>
+              <span>${e(currentEp.dateLabelRu)}</span>
+              <span>·</span>
+              <span><b>${e(roundTitle)}</b></span>
             </div>
-            <div class="mtv-poster-actions">
-              <button type="button" class="btn sm alt" id="mtv_zoom_poster" style="white-space:nowrap">Открыть афишу крупно</button>
-              <a class="btn sm alt" href="${posterSrc}" download="afisha-tv-${currentEp.episodeNumber}.png" style="white-space:nowrap;text-decoration:none">Скачать PNG</a>
+            <div class="tv-mast-actions">
+              <button type="button" class="tv-text-btn" id="tv_zoom_poster">Афиша выпуска</button>
+              ${isAdmin ? `<button type="button" class="tv-text-btn" id="tv_toggle_admin">${adminOpen ? "Скрыть пульт" : "Новый выпуск"}</button>` : ""}
+              ${isAdmin ? `<button type="button" class="tv-text-btn" id="tv_open_admin_panel">Настройки ТВ</button>` : ""}
             </div>
           </div>
-          <div>
-            <div style="font:700 12.5px Unbounded,sans-serif;color:${e(th.accentSecondary || "#fde047")};margin-bottom:6px">${e(currentEp.posterHeadline || "АФИША ПРОГРАММЫ БЕЗ СПОЙЛЕРОВ")}</div>
-            <div class="mtv-sub" style="color:#e2e8f0;margin-bottom:8px">${e(currentEp.posterPreviewText || th.dedicationSubtitle || "")}</div>
-            <ul class="mtv-agenda-list">
-              ${posterAgenda.slice(0, 5).map((item: string, idx: number) => {
-                const clean = String(item || "").replace(/^0?\d+\.\s*/, "");
-                return `<li><span class="mtv-agenda-num" style="color:${e(idx % 2 === 0 ? (th.accentSecondary || "#fbbf24") : (th.accentPrimary || "#ef4444"))}">0${idx + 1}</span><span>${e(clean)}</span></li>`;
-              }).join("")}
-            </ul>
-          </div>
-        </div>
 
-        <div class="mtv-prog-track"><div class="mtv-prog-fill" style="width:${pb.progressPct}%;background:linear-gradient(90deg,${e(th.accentPrimary || "#dc2626")} 0%,${e(th.accentSecondary || "#f59e0b")} 100%)"></div></div>
-        <div class="row sp" style="margin-top:10px;font-size:12.5px;color:#cbd5e1;flex-wrap:wrap;gap:8px;font-variant-numeric:tabular-nums">
-          <span>Ход эфира: <b>${pb.progressPct}%</b></span>
-          <div class="row" style="gap:6px;flex-wrap:wrap">
-            ${!pb.isAirLive ? `
-              <button class="btn sm ${viewMode === "replay" ? "" : "alt"}" id="mtv_btn_replay" style="white-space:nowrap">${pb.isPosterWaiting ? "Предпросмотр эфира" : "Смотреть как прямой эфир"}</button>
-              ${viewMode === "replay" ? `<button class="btn sm alt" id="mtv_btn_speed" style="white-space:nowrap">Скорость: ${replaySpeed}x</button>` : ""}
-            ` : ""}
-            <button class="btn sm ${viewMode === "full" ? "" : "alt"}" id="mtv_btn_full" style="white-space:nowrap">${viewMode === "full" ? "Скрыть стенограмму" : "Показать весь разбор"}</button>
-          </div>
-        </div>
+          <h1 class="tv-title">${e(currentEp.title)}</h1>
+          <p class="tv-lead">
+            ${e(th.dedicationTitle || currentEp.subtitle || "")}${th.dedicationSubtitle ? ` — ${e(th.dedicationSubtitle)}` : ""}
+          </p>
+          ${doubleInfo.isDoubleRoundDay ? `<div class="tv-double-note">Двойной игровой день: при 2 турах в один день выходят дневной и ночной выпуски.</div>` : ""}
 
-        ${isAdmin ? `
-        <div class="mtv-admin-bar">
-          <div class="mtv-admin-row">
-            ${renderRoundSelectHtml(availableRounds)}
-            ${renderSlotSelectHtml()}
-            <button class="btn sm alt" id="mtv_gen_poster" style="white-space:nowrap">Выпустить афишу (ИИ)</button>
-            <button class="btn sm" id="mtv_gen_now" style="background:#dc2626;white-space:nowrap">Сгенерировать выпуск по туру (ИИ)</button>
-            <button class="btn sm alt" id="mtv_replay_live_srv" style="white-space:nowrap">${pb.isPosterWaiting ? "Запустить этот выпуск в эфир" : "Перезапустить прямой эфир"}</button>
-          </div>
-          ${renderScheduleRowHtml()}
-          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:#e2e8f0;font-weight:500;font-size:12.5px;width:auto">
-            <input type="checkbox" id="mtv_pub_tg" style="width:auto" checked> Дублировать в Telegram «ТВ»
-          </label>
-          ${genErrorMsg ? `<div class="mtv-error-box">${e(genErrorMsg)}</div>` : ""}
-        </div>` : ""}
-        </div>
-      </div>
-
-      <div class="mtv-cast-grid">
-        ${(currentEp.cast || []).map((ex: any) => {
-          const isSpeaking = pb.currentLine?.speakerId === ex.id && isStreamingNow;
-          const isFiltered = speakerFilter === ex.id;
-          return `
-            <div class="mtv-expert-card ${isSpeaking ? "speaking" : ""} ${isFiltered ? "filtered" : ""}" data-speaker="${e(ex.id)}" title="${e(ex.specialty)}">
-              <span class="mtv-ava" style="background:${e(ex.accent)}">${e(ex.initials)}</span>
-              <div style="min-width:0">
-                <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(ex.name)}</div>
-                <div class="small muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(ex.badge)}</div>
+          ${isAdmin && adminOpen ? `
+            <div style="margin-top:14px;padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px">
+              <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+                <select id="tv_quick_round" style="width:auto;min-width:220px">
+                  ${availableRounds.length
+                    ? availableRounds.map((r: any) => `<option value="${e(r.roundKey)}" ${r.roundKey === selectedRoundKey ? "selected" : ""}>${e(r.displayTitle)} (${r.playedCount}/${r.totalInRound})</option>`).join("")
+                    : `<option value="">Нет сыгранных туров</option>`}
+                </select>
+                <select id="tv_quick_slot" style="width:auto">
+                  <option value="midnight" ${selectedSlotType === "midnight" ? "selected" : ""}>Ночной разбор</option>
+                  <option value="daytime" ${selectedSlotType === "daytime" ? "selected" : ""}>Дневной разбор</option>
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;width:auto">
+                  <input type="checkbox" id="tv_quick_tg" style="width:auto" checked> Отправить в Telegram «ТВ»
+                </label>
+                <button type="button" class="btn sm red" id="tv_quick_gen">Сгенерировать выпуск (ИИ)</button>
               </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-
-      <div class="grid g2" style="grid-template-columns:minmax(0, 1.55fr) minmax(0, 1fr);align-items:start">
-        <div>
-          ${hideSpoilersInPreShow ? `
-            <div class="mtv-preshow-box">
-              <div class="mtv-meta-strip" style="margin-bottom:8px">
-                <span style="color:#fde047;font-weight:700">АФИША ОПУБЛИКОВАНА</span>
-                <span>Скоро старт эфира</span>
-              </div>
-              <div style="font:700 16px Unbounded,sans-serif;margin-bottom:6px">${e(th.dedicationTitle || "")}</div>
-              <div class="small" style="color:#cbd5e1;line-height:1.55">
-                Выпуск №${currentEp.episodeNumber} по туру <b>${e(roundTitle)}</b> готов.
-                Чтобы сохранить интригу до начала эфира, счёта разобранных матчей и прогнозы экспертов скрыты. Вы можете дождаться эфира или открыть стенограмму досрочно кнопками выше.
-              </div>
+              ${genErrorMsg ? `<div class="small" style="color:#b91c1c;margin-top:8px">${e(genErrorMsg)}</div>` : ""}
             </div>
           ` : ""}
 
-          ${pb.currentLine && isStreamingNow ? `
-            <div class="mtv-spotlight">
-              <div class="mtv-meta-strip" style="margin-bottom:6px">
-                <span style="color:#fca5a5;font-weight:700">В СТУДИИ СЕЙЧАС</span>
-                <span style="color:#93c5fd">${e(pb.currentLine.actTitle)}</span>
-              </div>
-              <div style="font-weight:700;font-size:15px;margin-bottom:6px;color:#fde047">${e(pb.currentLine.speakerName)} <span style="font-weight:500;font-size:12px;color:#cbd5e1">(${e(pb.currentLine.speakerBadge)})</span></div>
-              <div style="font-size:15px;line-height:1.5">«${e(pb.currentLine.text)}»</div>
+          <div class="tv-cast-section">
+            <div class="tv-cast-head">
+              <span class="tv-cast-kicker">Участники выпуска — нажмите на портрет эксперта</span>
+              ${speakerFilter ? `<button type="button" class="tv-text-btn" id="tv_clear_sp">Показать всю студию ✕</button>` : ""}
             </div>
-          ` : ""}
-
-          <div class="panel">
-            <div class="row sp" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
-              <h3 style="margin:0">Стенограмма эфира</h3>
-              ${speakerFilter ? `<button class="btn sm alt" id="mtv_clear_sp">Сбросить фильтр спикера ✕</button>` : ""}
-            </div>
-
-            <div class="mtv-act-tabs">
-              <button class="mtv-act-btn ${actFilter === "all" ? "on" : ""}" data-act="all">Все ${(currentEp.acts || []).length || 7} блоков</button>
-              ${(currentEp.acts || []).map((a: any) => `
-                <button class="mtv-act-btn ${actFilter === a.actIndex ? "on" : ""}" data-act="${a.actIndex}" title="${e(a.subtitle)}">
-                  ${a.actIndex + 1}. ${e(String(a.title || "").split(":")[0].slice(0, 24))}
-                </button>
-              `).join("")}
-            </div>
-
-            <div class="mtv-feed">
-              ${displayLines.map((ln: any) => {
-                const isCur = pb.currentLine?.id === ln.id && isStreamingNow;
-                const predObj = ln.predictionId ? predMap.get(ln.predictionId) : null;
+            <div class="tv-cast-grid">
+              ${castList.map((ex: any) => {
+                const on = speakerFilter === ex.id;
                 return `
-                  <div class="mtv-line ${isCur ? "active-line" : ""}">
-                    <div class="row sp" style="margin-bottom:4px;gap:6px;flex-wrap:wrap">
-                      <div>
-                        <strong style="font-size:13.5px;color:${e(ln.accent || "var(--deep)")}">${e(ln.speakerName)}</strong>
-                        <span class="mtv-inline-meta"><span class="mtv-sep">·</span>${e(ln.speakerBadge)}<span class="mtv-sep">·</span>${e(ln.topicTag)}</span>
-                      </div>
+                  <button type="button" class="tv-expert-card ${on ? "on" : ""}" data-speaker="${e(ex.id)}" title="${e(ex.specialty || "")}">
+                    ${renderPortraitHtml(e, ex, "md")}
+                    <div style="min-width:0">
+                      <div class="tv-expert-name">${e(ex.name)}</div>
+                      <div class="tv-expert-sub">${e(expertRoleHint(ex))}</div>
                     </div>
-                    <div style="font-size:14px;line-height:1.52">${e(ln.text)}</div>
-                    ${predObj ? `
-                      <div style="margin-top:8px;padding:8px 10px;border-radius:7px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:12.5px">
-                        <b>Сценарий и прогноз счёта:</b> ${e(predObj.homeName)} — ${e(predObj.awayName)} → <b>${e(predObj.predictedScore)}</b> · <i>${e(predObj.scenarioTitle)}</i>
-                      </div>
-                    ` : ""}
-                  </div>
+                  </button>
                 `;
               }).join("")}
-              ${!displayLines.length ? `<div class="empty">${hideSpoilersInPreShow ? `Афиша программы опубликована. Скоро старт эфира — или нажмите «Показать весь разбор» / «Предпросмотр эфира» выше.` : "Эфир продолжается или реплики не подходят под фильтр."}</div>` : ""}
             </div>
           </div>
-        </div>
+        </header>
 
-        <div>
-          ${hideSpoilersInPreShow ? `
-            <div class="panel">
-              <h3>Матчи тура в разборе: ${e(roundTitle)}</h3>
-              <div class="small muted" style="margin-bottom:10px">Счёта и переломные моменты откроются в эфире — без спойлеров на афише.</div>
-              ${(focusedRound?.matchPairs || []).length ? focusedRound.matchPairs.map((mp: any) => `
-                <div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px">
-                  <div style="font-weight:600;font-size:13px">${e(mp.homeName)} — ${e(mp.awayName)}</div>
-                  <span class="small muted">${mp.derby ? "Дерби" : "В эфире"}</span>
-                </div>
-              `).join("") : `<div class="empty">Список матчей тура появится к началу эфира.</div>`}
+        <div class="tv-layout">
+          <section class="tv-reader-card">
+            <div class="tv-reader-head">
+              <h2 class="tv-reader-title">Разговор в студии</h2>
             </div>
 
-            ${(currentEp.todayMatchesPreview || []).length ? `
-            <div class="panel">
-              <h3>Анонс следующего тура</h3>
-              <div class="small muted" style="margin-bottom:8px">Прогнозы счёта от экспертов прозвучат в финале программы.</div>
-              ${currentEp.todayMatchesPreview.map((m: any) => `
-                <div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">
-                  <div>
-                    <div style="font-weight:600;font-size:13px"><a href="#/match/${e(m.id)}">${e(m.pair)}</a></div>
-                    <div class="small muted">${e(m.compLabel)} · ${e(m.round)}</div>
-                  </div>
-                  <span class="small muted" style="font-variant-numeric:tabular-nums">${e(m.time)}</span>
-                </div>
-              `).join("")}
-            </div>` : ""}
-          ` : `
-            <div class="panel">
-              <h3>Разбор сыгранного тура: ${e(roundTitle)}</h3>
-              ${(currentEp.playedMomentsPreview || []).length ? currentEp.playedMomentsPreview.map((m: any) => `
-                <div class="mtv-moment-card">
-                  <div class="row sp" style="margin-bottom:4px;gap:6px">
-                    <a href="#/match/${e(m.fixtureId)}" style="font-weight:700;font-size:13.5px">${e(m.pair)}</a>
-                    <span class="mtv-score-box">${e(m.score)}</span>
-                  </div>
-                  ${m.motm ? `<div class="small" style="color:var(--deep);font-weight:600;margin-bottom:3px">Лучший игрок: ${e(m.motm)}</div>` : ""}
-                  ${(m.keyMoments || []).map((km: string) => `<div class="small muted" style="margin-top:3px">• ${e(km)}</div>`).join("")}
-                </div>
-              `).join("") : `<div class="empty">В этом выпуске разобран обзор последних туров.</div>`}
+            <div class="tv-section-tabs">
+              <button type="button" class="tv-sec-tab ${actFilter === "all" ? "on" : ""}" data-act="all">Весь выпуск</button>
+              ${(currentEp.acts || []).map((a: any) => {
+                const shortLabel =
+                  a.actIndex === 0
+                    ? "Студия и итоги"
+                    : a.actIndex === 1
+                      ? "Разбор матчей"
+                      : a.actIndex === 2
+                        ? "Судейство (Лапочкин)"
+                        : a.actIndex === 3
+                          ? "Таблицы и рынок"
+                          : "Прогнозы";
+                return `
+                  <button type="button" class="tv-sec-tab ${actFilter === a.actIndex ? "on" : ""}" data-act="${a.actIndex}" title="${e(a.subtitle || a.title)}">
+                    ${e(shortLabel)}
+                  </button>
+                `;
+              }).join("")}
             </div>
 
-            <div class="panel">
-              <h3>Сценарии и прогнозы счёта (${e(currentEp.upcomingRoundTitle || "следующий тур")})</h3>
+            <div>
+              ${transcriptHtml || `<div class="empty">По выбранному фильтру мнений пока нет.</div>`}
+            </div>
+          </section>
+
+          <aside class="tv-rail">
+            <div class="tv-rail-card">
+              <h3>Прогнозы на ${e(currentEp.upcomingRoundTitle || "следующий тур")}</h3>
               ${(currentEp.predictions || []).length ? currentEp.predictions.map((p: any) => {
+                const prof = catalogById.get(p.expertId) || castById.get(p.expertId) || {};
                 const statusLabel =
                   p.status === "exact"
                     ? `Точный счёт +3 (${e(p.resultScore || "")})`
                     : p.status === "outcome"
-                      ? `Угадан исход +1 (${e(p.resultScore || "")})`
+                      ? `Исход +1 (${e(p.resultScore || "")})`
                       : p.status === "missed"
                         ? `Мимо (${e(p.resultScore || "")})`
                         : p.status === "void"
@@ -942,94 +889,112 @@ async function renderMatchTvPage(appEl: HTMLElement) {
                 const statusColor =
                   p.status === "exact" ? "#15803d" : p.status === "outcome" ? "#1d4ed8" : p.status === "missed" ? "#b91c1c" : "var(--muted)";
                 return `
-                  <div class="mtv-pred-card">
-                    <div class="row sp" style="margin-bottom:4px;gap:6px">
-                      <span style="font-weight:700;color:${e(p.expertAccent || "#1b5c3f")}">${e(p.expertName)}</span>
-                      <span class="small" style="font-weight:600;color:${statusColor};font-variant-numeric:tabular-nums">${statusLabel}</span>
+                  <div class="tv-rail-row">
+                    <div class="row sp" style="gap:8px;margin-bottom:8px;align-items:center">
+                      <div class="row" style="gap:8px;align-items:center;min-width:0">
+                        ${renderPortraitHtml(e, {
+                          id: p.expertId,
+                          name: p.expertName,
+                          avatarUrl: prof.avatarUrl,
+                          accent: p.expertAccent || prof.accent,
+                        }, "xs")}
+                        <span style="font-weight:700;font-size:13px;color:${e(p.expertAccent || "var(--deep)")}">${e(p.expertName)}</span>
+                      </div>
+                      <span class="small" style="font-weight:600;color:${statusColor}">${statusLabel}</span>
                     </div>
                     <div class="row sp" style="gap:8px;align-items:center">
                       <div style="min-width:0">
-                        <div style="font-weight:600;font-size:13.5px">
-                          <a href="#/match/${e(p.fixtureId)}">${e(p.homeName)} — ${e(p.awayName)}</a>
-                        </div>
-                        <div class="small muted" style="font-variant-numeric:tabular-nums">${e(p.compLabel)} · ${e(p.matchDate)} ${e(p.matchTime)}</div>
+                        <div style="font-weight:600;font-size:13.5px"><a href="#/match/${e(p.fixtureId)}">${e(p.homeName)} — ${e(p.awayName)}</a></div>
+                        <div class="small muted">${e(p.compLabel)} · ${e(p.matchDate)}</div>
                       </div>
-                      <span class="mtv-score-box">${e(p.predictedScore)}</span>
+                      <span class="tv-score-box">${e(p.predictedScore)}</span>
                     </div>
                     <div style="font-weight:600;font-size:12.5px;margin-top:6px;color:var(--deep)">${e(p.scenarioTitle)}</div>
-                    <div class="small muted" style="margin-top:2px;line-height:1.42">${e(p.scenarioText)}</div>
+                    <div class="small muted" style="margin-top:2px;line-height:1.45">${e(p.scenarioText)}</div>
                   </div>
                 `;
-              }).join("") : `<div class="empty">На ближайший игровой день сценариев пока нет.</div>`}
+              }).join("") : `<div class="empty">На ближайший тур прогнозов пока нет.</div>`}
+            </div>
+
+            <div class="tv-rail-card">
+              <h3>Матчи тура: ${e(roundTitle)}</h3>
+              ${(currentEp.playedMomentsPreview || []).length ? currentEp.playedMomentsPreview.map((m: any) => `
+                <div class="tv-rail-row">
+                  <div class="row sp" style="gap:8px;margin-bottom:4px">
+                    <a href="#/match/${e(m.fixtureId)}" style="font-weight:700;font-size:13.5px">${e(m.pair)}</a>
+                    <span class="tv-score-box">${e(m.score)}</span>
+                  </div>
+                  ${m.motm ? `<div class="small" style="color:var(--deep);font-weight:600;margin-bottom:3px">Лучший игрок: ${e(m.motm)}</div>` : ""}
+                  ${(m.keyMoments || []).slice(0, 3).map((km: string) => `<div class="small muted" style="margin-top:2px;line-height:1.4">• ${e(km)}</div>`).join("")}
+                </div>
+              `).join("") : `<div class="empty">Список матчей обновляется после тура.</div>`}
+            </div>
+
+            ${(currentEp.settledPrevSummary || []).length ? `
+              <div class="tv-rail-card">
+                <h3>Итоги прошлых прогнозов</h3>
+                ${currentEp.settledPrevSummary.map((s: any) => `
+                  <div class="tv-rail-row row sp" style="font-size:13px;gap:8px">
+                    <div>
+                      <b>${e(s.expertName)}</b> · ${e(s.matchTitle)}<br>
+                      <span class="small muted" style="font-variant-numeric:tabular-nums">Прогноз: <b>${e(s.predictedScore)}</b> · Итог: <b>${e(s.resultScore)}</b></span>
+                    </div>
+                    <span style="font-weight:700;font-variant-numeric:tabular-nums;color:${s.status === "exact" ? "#15803d" : s.status === "outcome" ? "#1d4ed8" : "#b91c1c"}">
+                      ${s.status === "exact" ? "+3 (точно)" : s.status === "outcome" ? "+1 (исход)" : "0"}
+                    </span>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+
+            <div class="tv-rail-card">
+              <h3>Точность прогнозов</h3>
+              <div class="wrap">
+                <table style="font-variant-numeric:tabular-nums">
+                  <thead><tr><th>Эксперт</th><th>Прогн.</th><th>Точно/Исх</th><th>%</th><th>Очки</th></tr></thead>
+                  <tbody>
+                    ${leaderboard.map((row: any) => {
+                      const prof = catalogById.get(row.expertId) || {};
+                      return `
+                        <tr>
+                          <td>
+                            <div class="row" style="gap:7px;align-items:center">
+                              ${renderPortraitHtml(e, {
+                                id: row.expertId,
+                                name: row.expertName,
+                                avatarUrl: prof.avatarUrl,
+                                accent: prof.accent,
+                              }, "xs")}
+                              <b>${e(row.expertName)}</b>
+                            </div>
+                          </td>
+                          <td>${row.totalPredictions}</td>
+                          <td>${row.exactHits}/${row.outcomeHits}</td>
+                          <td>${row.accuracyPct}%</td>
+                          <td style="font-weight:700;color:var(--green)">${row.points}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             ${(currentEp.todayMatchesPreview || []).length ? `
-            <div class="panel">
-              <h3>Матчи следующего тура</h3>
-              ${currentEp.todayMatchesPreview.map((m: any) => `
-                <div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">
-                  <div>
-                    <div style="font-weight:600;font-size:13px"><a href="#/match/${e(m.id)}">${e(m.pair)}</a></div>
-                    <div class="small muted">${e(m.compLabel)} · ${e(m.round)}</div>
+              <div class="tv-rail-card">
+                <h3>Ближайшие игры</h3>
+                ${currentEp.todayMatchesPreview.map((m: any) => `
+                  <div class="tv-rail-row row sp" style="gap:8px">
+                    <div>
+                      <div style="font-weight:600;font-size:13.5px"><a href="#/match/${e(m.id)}">${e(m.pair)}</a></div>
+                      <div class="small muted">${e(m.compLabel)} · ${e(m.round)}</div>
+                    </div>
+                    <span class="small muted">${e(String(m.time || "").split(" ")[0] || "")}</span>
                   </div>
-                  <span class="small muted" style="font-variant-numeric:tabular-nums">${e(m.time)}</span>
-                </div>
-              `).join("")}
-            </div>` : ""}
-
-            ${(currentEp.settledPrevSummary || []).length ? `
-            <div class="panel">
-              <h3>Проверка прошлых прогнозов в эфире</h3>
-              ${currentEp.settledPrevSummary.map((s: any) => `
-                <div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;gap:6px">
-                  <div>
-                    <b>${e(s.expertName)}</b> · ${e(s.matchTitle)}<br>
-                    <span class="small muted" style="font-variant-numeric:tabular-nums">Прогноз: <b>${e(s.predictedScore)}</b> · Счёт: <b>${e(s.resultScore)}</b></span>
-                  </div>
-                  <span style="font-weight:700;font-variant-numeric:tabular-nums;color:${s.status === "exact" ? "#15803d" : s.status === "outcome" ? "#1d4ed8" : "#b91c1c"}">
-                    ${s.status === "exact" ? "+3 (точно)" : s.status === "outcome" ? "+1 (исход)" : "0"}
-                  </span>
-                </div>
-              `).join("")}
-            </div>` : ""}
-          `}
-
-          <div class="panel">
-            <h3>Рейтинг точности экспертов</h3>
-            <div class="wrap">
-              <table style="font-variant-numeric:tabular-nums">
-                <thead><tr><th>Эксперт</th><th>Прогнозов</th><th>Точно/Исх</th><th>%</th><th>Очки</th></tr></thead>
-                <tbody>
-                  ${leaderboard.filter((x) => x.totalPredictions > 0 || x.expertId === "genich" || x.expertId === "arshavin").slice(0, 8).map((row: any) => `
-                    <tr>
-                      <td><b>${e(row.expertName)}</b></td>
-                      <td>${row.totalPredictions}</td>
-                      <td>${row.exactHits}/${row.outcomeHits}</td>
-                      <td>${row.accuracyPct}%</td>
-                      <td style="font-weight:700;color:var(--green)">${row.points}</td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="panel">
-            <h3>Архив выпусков</h3>
-            ${archiveMeta.map((ep: any) => {
-              const epSlotName = ep.showBrand || (ep.slotType === "daytime" ? "Дневной разбор" : "Ночной разбор");
-              return `
-              <div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">
-                <div style="min-width:0">
-                  <div style="font-weight:600;font-size:13px">№${ep.episodeNumber} · ${e(ep.dateLabelRu)} · ${e(epSlotName)}${ep.focusedRoundTitle ? ` · ${e(ep.focusedRoundTitle)}` : ""}</div>
-                  <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(ep.dedicationTitle || "")}</div>
-                  <div class="small muted">${e(genMethodLabel(ep.generatedBy))}</div>
-                </div>
-                <button class="btn sm ${ep.id === currentEp.id ? "" : "alt"}" data-load-ep="${e(ep.id)}" style="white-space:nowrap">${ep.id === currentEp.id ? "Открыт" : "Открыть"}</button>
+                `).join("")}
               </div>
-            `;
-            }).join("")}
-          </div>
+            ` : ""}
+          </aside>
         </div>
       </div>
     `;
@@ -1038,190 +1003,69 @@ async function renderMatchTvPage(appEl: HTMLElement) {
   };
 
   const bindEvents = () => {
-    const roundSelect = document.getElementById("mtv_round_select") as HTMLSelectElement | null;
-    if (roundSelect) {
-      roundSelect.onchange = () => {
-        selectedRoundKey = roundSelect.value;
+    const zoomBtn = document.getElementById("tv_zoom_poster");
+    if (zoomBtn) zoomBtn.onclick = openPosterZoom;
+
+    const clearSp = document.getElementById("tv_clear_sp");
+    if (clearSp) {
+      clearSp.onclick = () => {
+        speakerFilter = "";
+        renderAll();
       };
     }
 
-    const slotSelect = document.getElementById("mtv_slot_select") as HTMLSelectElement | null;
-    if (slotSelect) {
-      slotSelect.onchange = () => {
-        selectedSlotType = slotSelect.value === "daytime" ? "daytime" : "midnight";
+    const toggleAdm = document.getElementById("tv_toggle_admin");
+    if (toggleAdm) {
+      toggleAdm.onclick = () => {
+        adminOpen = !adminOpen;
+        renderAll();
       };
     }
 
-    const schedModeEl = document.getElementById("mtv_sched_mode") as HTMLSelectElement | null;
-    const schedTimeEl = document.getElementById("mtv_sched_time") as HTMLInputElement | null;
-    if (schedModeEl && schedTimeEl) {
-      schedModeEl.onchange = () => {
-        schedTimeEl.disabled = schedModeEl.value === "disabled";
-      };
-    }
-
-    const saveSchedBtn = document.getElementById("mtv_save_sched") as HTMLButtonElement | null;
-    if (saveSchedBtn) {
-      saveSchedBtn.onclick = async () => {
-        const modeVal = (document.getElementById("mtv_sched_mode") as HTMLSelectElement | null)?.value || "auto_on_round_or_time";
-        const timeVal = (document.getElementById("mtv_sched_time") as HTMLInputElement | null)?.value || "18:00";
-        saveSchedBtn.disabled = true;
-        try {
-          const res = await api("/admin/tv/schedule", {
-            secondSlotMode: modeVal,
-            secondSlotTime: timeVal,
-          });
-          schedSaveMsg = "Сохранено";
-          toast(res?.message || "График второго выпуска сохранён!");
-          data = await api("/tv/current");
-          serverOffsetMs = data?.serverNow ? data.serverNow - Date.now() : 0;
-          renderAll();
-        } catch (err: any) {
-          toast(err?.message || "Не удалось сохранить график", true);
-          saveSchedBtn.disabled = false;
+    const openAdmPanel = document.getElementById("tv_open_admin_panel");
+    if (openAdmPanel) {
+      openAdmPanel.onclick = () => {
+        if (typeof APP.openAdminTab === "function") {
+          APP.openAdminTab("tv");
+        } else {
+          location.hash = "#/admin";
         }
       };
     }
 
-    const genPosterBtn = document.getElementById("mtv_gen_poster") as HTMLButtonElement | null;
-    if (genPosterBtn) {
-      genPosterBtn.onclick = async () => {
-        const pubTg = Boolean((document.getElementById("mtv_pub_tg") as HTMLInputElement | null)?.checked);
-        const rk = (document.getElementById("mtv_round_select") as HTMLSelectElement | null)?.value || selectedRoundKey;
+    const quickGen = document.getElementById("tv_quick_gen") as HTMLButtonElement | null;
+    if (quickGen) {
+      quickGen.onclick = async () => {
+        const rk = (document.getElementById("tv_quick_round") as HTMLSelectElement | null)?.value || selectedRoundKey;
         const st: "midnight" | "daytime" =
-          ((document.getElementById("mtv_slot_select") as HTMLSelectElement | null)?.value as any) === "daytime"
-            ? "daytime"
-            : "midnight";
-        const customTime = (document.getElementById("mtv_sched_time") as HTMLInputElement | null)?.value || undefined;
+          ((document.getElementById("tv_quick_slot") as HTMLSelectElement | null)?.value as any) === "daytime" ? "daytime" : "midnight";
+        const pubTg = Boolean((document.getElementById("tv_quick_tg") as HTMLInputElement | null)?.checked);
+        selectedRoundKey = rk;
         selectedSlotType = st;
         genErrorMsg = "";
-        schedSaveMsg = "";
-        genPosterBtn.disabled = true;
-        genPosterBtn.textContent = "Генерируем афишу ИИ…";
-        try {
-          const res = await api("/admin/tv/generate", {
-            mode: "poster_only",
-            useAi: true,
-            airLive: false,
-            slotType: st,
-            posterTime: st === "daytime" ? customTime : undefined,
-            roundKey: rk || undefined,
-            publishTelegram: pubTg,
-          });
-          toast(res?.message || "ИИ-афиша выпуска создана!");
-          data = await api("/tv/current");
-          currentEp = data?.episode || res?.episode;
-          serverOffsetMs = data?.serverNow ? data.serverNow - Date.now() : 0;
-          selectedRoundKey = currentEp?.focusedRound?.roundKey || selectedRoundKey;
-          viewMode = "live";
-          actFilter = "all";
-          speakerFilter = "";
-          renderAll();
-        } catch (err: any) {
-          genErrorMsg = err?.message || "Не удалось выпустить афишу через ИИ";
-          toast(genErrorMsg, true);
-          renderAll();
-        }
-      };
-    }
-
-    const genBtn = document.getElementById("mtv_gen_now") as HTMLButtonElement | null;
-    if (genBtn) {
-      genBtn.onclick = async () => {
-        const pubTg = Boolean((document.getElementById("mtv_pub_tg") as HTMLInputElement | null)?.checked);
-        const rk = (document.getElementById("mtv_round_select") as HTMLSelectElement | null)?.value || selectedRoundKey;
-        const st: "midnight" | "daytime" =
-          ((document.getElementById("mtv_slot_select") as HTMLSelectElement | null)?.value as any) === "daytime"
-            ? "daytime"
-            : "midnight";
-        const customTime = (document.getElementById("mtv_sched_time") as HTMLInputElement | null)?.value || undefined;
-        selectedSlotType = st;
-        genErrorMsg = "";
-        schedSaveMsg = "";
-        genBtn.disabled = true;
-        genBtn.textContent = "ИИ пишет разбор тура…";
+        quickGen.disabled = true;
+        quickGen.textContent = "ИИ готовит выпуск…";
         try {
           const res = await api("/admin/tv/generate", {
             mode: "launch",
             useAi: true,
             airLive: true,
             slotType: st,
-            posterTime: st === "daytime" ? customTime : undefined,
             roundKey: rk || undefined,
             publishTelegram: pubTg,
           });
-          toast(res?.message || "ИИ-выпуск «ТВ» запущен в эфир!");
+          toast(res?.message || "Выпуск «ТВ» готов!");
           data = await api("/tv/current");
           currentEp = data?.episode || res?.episode;
-          serverOffsetMs = data?.serverNow ? data.serverNow - Date.now() : 0;
-          selectedRoundKey = currentEp?.focusedRound?.roundKey || selectedRoundKey;
-          viewMode = "live";
           actFilter = "all";
           speakerFilter = "";
+          adminOpen = false;
           renderAll();
         } catch (err: any) {
-          genErrorMsg = err?.message || "Не удалось сгенерировать выпуск через ИИ";
+          genErrorMsg = err?.message || "Не удалось сгенерировать выпуск";
           toast(genErrorMsg, true);
           renderAll();
         }
-      };
-    }
-
-    const replaySrvBtn = document.getElementById("mtv_replay_live_srv") as HTMLButtonElement | null;
-    if (replaySrvBtn && currentEp) {
-      replaySrvBtn.onclick = async () => {
-        const pubTg = Boolean((document.getElementById("mtv_pub_tg") as HTMLInputElement | null)?.checked);
-        try {
-          const res = await api("/admin/tv/replay-live", { episodeId: currentEp.id, publishTelegram: pubTg });
-          toast(res?.message || "Прямой эфир запущен!");
-          data = await api("/tv/current");
-          currentEp = data?.episode || currentEp;
-          serverOffsetMs = data?.serverNow ? data.serverNow - Date.now() : 0;
-          viewMode = "live";
-          renderAll();
-        } catch (err: any) {
-          toast(err?.message || "Ошибка запуска эфира", true);
-        }
-      };
-    }
-
-    const btnReplay = document.getElementById("mtv_btn_replay");
-    if (btnReplay) {
-      btnReplay.onclick = () => {
-        if (viewMode === "replay") {
-          viewMode = "full";
-        } else {
-          viewMode = "replay";
-          replaySpeed = 1;
-          replayStartedClientMs = Date.now();
-        }
-        renderAll();
-      };
-    }
-
-    const btnSpeed = document.getElementById("mtv_btn_speed");
-    if (btnSpeed) {
-      btnSpeed.onclick = () => {
-        const prevElapsed = Math.floor(((Date.now() - replayStartedClientMs) / 1000) * replaySpeed);
-        replaySpeed = replaySpeed === 1 ? 4 : replaySpeed === 4 ? 12 : 1;
-        replayStartedClientMs = Date.now() - Math.floor((prevElapsed / replaySpeed) * 1000);
-        renderAll();
-      };
-    }
-
-    const btnFull = document.getElementById("mtv_btn_full");
-    if (btnFull) {
-      btnFull.onclick = () => {
-        viewMode = viewMode === "full" ? "live" : "full";
-        renderAll();
-      };
-    }
-
-    const clearSp = document.getElementById("mtv_clear_sp");
-    if (clearSp) {
-      clearSp.onclick = () => {
-        speakerFilter = "";
-        renderAll();
       };
     }
 
@@ -1244,13 +1088,12 @@ async function renderMatchTvPage(appEl: HTMLElement) {
     appEl.querySelectorAll<HTMLButtonElement>("[data-load-ep]").forEach((el) => {
       el.onclick = async () => {
         const id = el.dataset.loadEp;
-        if (!id) return;
+        if (!id || id === currentEp?.id) return;
         try {
           const r = await api(`/tv/episodes/${encodeURIComponent(id)}`);
           if (r?.episode) {
             currentEp = r.episode;
             selectedRoundKey = currentEp?.focusedRound?.roundKey || selectedRoundKey;
-            viewMode = Number(currentEp.airStartedAt || 0) === 0 ? "live" : "full";
             actFilter = "all";
             speakerFilter = "";
             renderAll();
@@ -1260,49 +1103,197 @@ async function renderMatchTvPage(appEl: HTMLElement) {
         }
       };
     });
-
-    const openPosterZoom = () => {
-      if (!currentEp) return;
-      const existing = document.getElementById("mtv_poster_modal");
-      if (existing) existing.remove();
-      const src = `/api/tv/poster/${encodeURIComponent(currentEp.id)}.png?v=${encodeURIComponent(String(currentEp.posterPublishedAt || currentEp.createdAt || 1))}&r=4`;
-      const modal = document.createElement("div");
-      modal.id = "mtv_poster_modal";
-      modal.className = "mtv-lightbox";
-      modal.innerHTML = `
-        <div class="mtv-lightbox-inner">
-          <div class="row sp" style="color:#f8fafc;gap:10px;flex-wrap:wrap">
-            <span style="font-weight:700;font-size:14px">${e(currentEp.title || "Афиша программы")}</span>
-            <div class="row" style="gap:8px">
-              <a class="btn sm alt" href="${src}" download="afisha-tv-${currentEp.episodeNumber}.png" style="text-decoration:none;white-space:nowrap">Скачать PNG</a>
-              <button type="button" class="btn sm" id="mtv_poster_modal_close" style="white-space:nowrap">Закрыть ✕</button>
-            </div>
-          </div>
-          <img class="mtv-lightbox-img" src="${src}" alt="Афиша выпуска крупно" referrerPolicy="no-referrer" />
-        </div>
-      `;
-      document.body.appendChild(modal);
-      const closeModal = () => modal.remove();
-      document.getElementById("mtv_poster_modal_close")?.addEventListener("click", closeModal);
-      modal.addEventListener("click", (ev) => {
-        if (ev.target === modal) closeModal();
-      });
-    };
-
-    const zoomBtn = document.getElementById("mtv_zoom_poster");
-    if (zoomBtn) zoomBtn.onclick = openPosterZoom;
-    const posterBox = document.getElementById("mtv_poster_open");
-    if (posterBox) posterBox.onclick = openPosterZoom;
   };
 
   renderAll();
-  activeTimer = setInterval(() => {
-    const pb = computePlaybackState();
-    if (pb.isAirLive || viewMode === "replay") {
-      renderAll();
-    }
-  }, 1500);
 }
 
-window.__RPL_MATCHTV__ = { renderMatchTvPage };
-export { renderMatchTvPage };
+async function renderAdminTvTab(ab: HTMLElement, _ov: any, _re: () => void) {
+  const APP = (window as any).__RPL_APP__;
+  if (!APP) return;
+  const { api, e, toast } = APP;
+  ensureMatchTvStyles();
+
+  ab.innerHTML = `<div class="card">Загрузка настроек «ТВ»…</div>`;
+
+  let data = await api("/tv/current").catch((err: any) => ({ ok: 0, error: err?.message || "Ошибка загрузки" }));
+  if (!ab.isConnected) return;
+
+  if (!data?.ok) {
+    ab.innerHTML = `<div class="card"><div class="empty">${e(data?.error || "Не удалось загрузить раздел ТВ")}</div></div>`;
+    return;
+  }
+
+  let genErrorMsg = "";
+
+  const drawAdmin = () => {
+    if (!ab.isConnected) return;
+    const sc = data?.scheduleConfig || { secondSlotMode: "auto_on_round_or_time", secondSlotTime: "18:00", posterLeadMinutes: 4 };
+    const doubleInfo = data?.doubleRoundInfo || { isDoubleRoundDay: false };
+    const expertsCatalog: any[] = Array.isArray(data?.expertsCatalog) ? data.expertsCatalog : [];
+    const leaderboard: any[] = Array.isArray(data?.expertLeaderboard) ? data.expertLeaderboard : [];
+    const statsById = new Map<string, any>(leaderboard.map((r: any) => [r.expertId, r]));
+    const availableRounds: any[] = Array.isArray(data?.availablePlayedRounds) ? data.availablePlayedRounds : [];
+    const archiveMeta: any[] = (Array.isArray(data?.archiveMeta) ? data.archiveMeta : []).slice(0, 3);
+    const defaultRoundKey = availableRounds[0]?.roundKey || "";
+
+    ab.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <div class="row sp" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div>
+            <h2 style="margin:0">📺 Студия «ТВ» — расписание и выпуски</h2>
+            <div class="small muted" style="margin-top:3px">
+              В системе хранятся <b>3 последних выпуска</b>. При 2 турах в один день срабатывает настройка второго выпуска.
+            </div>
+          </div>
+          <a class="btn sm alt" href="#/tv" style="text-decoration:none">Открыть страницу «ТВ»</a>
+        </div>
+
+        <div style="padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin-bottom:12px">
+          <div style="font-weight:700;font-size:13.5px;color:var(--deep);margin-bottom:8px">
+            Настройка выпусков при 2 турах в день
+            ${doubleInfo.isDoubleRoundDay ? `<span style="color:#b45309;font-weight:600"> · сегодня двойной игровой день</span>` : ""}
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="adm_tv_sched_mode" style="width:auto;min-width:250px">
+              <option value="auto_on_round_or_time" ${sc.secondSlotMode === "auto_on_round_or_time" ? "selected" : ""}>Авто: после 1-го тура или в указанное время</option>
+              <option value="fixed_time" ${sc.secondSlotMode === "fixed_time" ? "selected" : ""}>Строго по указанному времени МСК</option>
+              <option value="disabled" ${sc.secondSlotMode === "disabled" ? "selected" : ""}>Отключено (только 1 выпуск в день)</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;width:auto;font-size:13px">
+              Время 2-го выпуска (МСК):
+              <input type="time" id="adm_tv_sched_time" value="${e(sc.secondSlotTime || "18:00")}" style="width:auto" ${sc.secondSlotMode === "disabled" ? "disabled" : ""} />
+            </label>
+            <button type="button" class="btn sm" id="adm_tv_save_sched">Сохранить расписание</button>
+          </div>
+        </div>
+
+        <div style="padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px">
+          <div style="font-weight:700;font-size:13.5px;color:var(--deep);margin-bottom:8px">Сгенерировать новый выпуск (ИИ)</div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="adm_tv_round" style="width:auto;min-width:240px">
+              ${availableRounds.length
+                ? availableRounds.map((r: any) => `<option value="${e(r.roundKey)}" ${r.roundKey === defaultRoundKey ? "selected" : ""}>${e(r.displayTitle)} (${r.playedCount}/${r.totalInRound} матчей)</option>`).join("")
+                : `<option value="">Нет сыгранных туров</option>`}
+            </select>
+            <select id="adm_tv_slot" style="width:auto">
+              <option value="midnight">Основной выпуск (Ночной разбор)</option>
+              <option value="daytime" ${doubleInfo.isDoubleRoundDay ? "selected" : ""}>Второй выпуск дня (Дневной разбор)</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;width:auto;font-size:12.5px">
+              <input type="checkbox" id="adm_tv_tg" style="width:auto" checked> Отправить в Telegram «ТВ»
+            </label>
+            <button type="button" class="btn sm red" id="adm_tv_gen">Сгенерировать выпуск</button>
+          </div>
+          ${genErrorMsg ? `<div class="small" style="color:#b91c1c;margin-top:8px">${e(genErrorMsg)}</div>` : ""}
+        </div>
+
+        ${archiveMeta.length ? `
+          <div style="margin-top:14px">
+            <div style="font-weight:700;font-size:13.5px;color:var(--deep);margin-bottom:8px">Последние сохранённые выпуски (макс. 3)</div>
+            ${archiveMeta.map((ep: any) => `
+              <div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line);gap:10px">
+                <div>
+                  <b>Выпуск №${ep.episodeNumber}</b> · ${e(ep.dateLabelRu)} · ${e(slotDisplayLabel(ep))}
+                  ${ep.focusedRoundTitle ? ` · <b>${e(ep.focusedRoundTitle)}</b>` : ""}
+                  <div class="small muted">${e(ep.dedicationTitle || "")}${Array.isArray(ep.castNames) && ep.castNames.length ? ` · В студии: ${e(ep.castNames.join(", "))}` : ""}</div>
+                </div>
+                <a class="btn sm alt" href="#/tv" style="text-decoration:none;white-space:nowrap">Читать</a>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px">Состав экспертов «ТВ» и портреты</h3>
+        <div class="small muted" style="margin-bottom:12px">
+          Основная четвёрка участвует в каждом выпуске, Евгений Ловчев или Александр Бубнов выбираются случайно, а Сергей Лапочкин включается на разбор судейских эпизодов.
+        </div>
+        <div class="tv-admin-grid">
+          ${expertsCatalog.map((ex: any) => {
+            const st = statsById.get(ex.id);
+            const poolLabel =
+              ex.poolKind === "referee"
+                ? "Включение: судейский разбор (экс-арбитр ФИФА)"
+                : ex.poolKind === "veteran_random"
+                  ? "Случайный выбор в выпуск (Ловчев или Бубнов)"
+                  : "Постоянный участник студии";
+            return `
+              <div class="tv-admin-expert-card">
+                ${renderPortraitHtml(e, ex, "lg")}
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:700;font-size:14.5px;color:var(--deep)">${e(ex.name)}</div>
+                  <div class="small" style="color:${e(ex.accent || "var(--green)")};font-weight:600;margin-top:2px">${e(poolLabel)}</div>
+                  <div class="small muted" style="margin-top:5px;line-height:1.45">${e(ex.speechStyle || ex.bio || "")}</div>
+                  ${st ? `<div class="small" style="margin-top:6px;font-weight:600;color:var(--ink)">Прогнозы: ${st.totalPredictions} · Очки: ${st.points} (${st.accuracyPct}%)</div>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+
+    const modeEl = document.getElementById("adm_tv_sched_mode") as HTMLSelectElement | null;
+    const timeEl = document.getElementById("adm_tv_sched_time") as HTMLInputElement | null;
+    if (modeEl && timeEl) {
+      modeEl.onchange = () => {
+        timeEl.disabled = modeEl.value === "disabled";
+      };
+    }
+
+    const saveBtn = document.getElementById("adm_tv_save_sched") as HTMLButtonElement | null;
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        const secondSlotMode = modeEl?.value || "auto_on_round_or_time";
+        const secondSlotTime = timeEl?.value || "18:00";
+        saveBtn.disabled = true;
+        try {
+          const res = await api("/admin/tv/schedule", { secondSlotMode, secondSlotTime });
+          toast(res?.message || "Настройки расписания «ТВ» сохранены!");
+          data = await api("/tv/current");
+          drawAdmin();
+        } catch (err: any) {
+          toast(err?.message || "Ошибка сохранения настроек", true);
+          saveBtn.disabled = false;
+        }
+      };
+    }
+
+    const genBtn = document.getElementById("adm_tv_gen") as HTMLButtonElement | null;
+    if (genBtn) {
+      genBtn.onclick = async () => {
+        const rk = (document.getElementById("adm_tv_round") as HTMLSelectElement | null)?.value || "";
+        const st = ((document.getElementById("adm_tv_slot") as HTMLSelectElement | null)?.value === "daytime" ? "daytime" : "midnight") as "midnight" | "daytime";
+        const pubTg = Boolean((document.getElementById("adm_tv_tg") as HTMLInputElement | null)?.checked);
+        genErrorMsg = "";
+        genBtn.disabled = true;
+        genBtn.textContent = "ИИ генерирует…";
+        try {
+          const res = await api("/admin/tv/generate", {
+            mode: "launch",
+            useAi: true,
+            airLive: true,
+            slotType: st,
+            posterTime: st === "daytime" ? (timeEl?.value || undefined) : undefined,
+            roundKey: rk || undefined,
+            publishTelegram: pubTg,
+          });
+          toast(res?.message || "Новый выпуск «ТВ» сформирован!");
+          data = await api("/tv/current");
+          drawAdmin();
+        } catch (err: any) {
+          genErrorMsg = err?.message || "Ошибка генерации выпуска";
+          toast(genErrorMsg, true);
+          drawAdmin();
+        }
+      };
+    }
+  };
+
+  drawAdmin();
+}
+
+window.__RPL_MATCHTV__ = { renderMatchTvPage, renderAdminTvTab };
+export { renderMatchTvPage, renderAdminTvTab };

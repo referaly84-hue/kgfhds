@@ -8,10 +8,13 @@ export interface MatchTvExpertProfile {
   name: string;
   shortName: string;
   isHost?: boolean;
+  poolKind?: "core" | "veteran_random" | "referee";
   roleTitle: string;
   badge: string;
   specialty: string;
+  speechStyle: string;
   bio: string;
+  avatarUrl: string;
   accent: string;
   initials: string;
   forecastStyle: string;
@@ -235,166 +238,128 @@ export const MATCHTV_EXPERTS: MatchTvExpertProfile[] = [
     id: "cherdantsev",
     name: "Георгий Черданцев",
     shortName: "Черданцев",
-    isHost: true,
-    roleTitle: "Ведущий студии «Ночной разбор»",
-    badge: "Ведущий",
+    poolKind: "core",
+    roleTitle: "Участник студии · драматургия и нерв игры",
+    badge: "Студия ТВ",
     accent: "#b91c1c",
     initials: "ГЧ",
-    specialty: "Большие афиши, нерв интриги и споры в прямом эфире",
-    bio: "Ведёт главные ночные дискуссии на ТВ, сталкивает мнения экспертов и разбирает главную драматургию туров.",
-    forecastStyle: "Ждёт ярких сценариев, волевых побед и эмоциональных концовок.",
+    avatarUrl: "/assets/aistudio/Georgiy_Cherdantsev_9f2150de.jpg",
+    specialty: "Главные вывески тура, эмоции, переломные минуты и живые споры",
+    speechStyle:
+      "Говорит живо, образно и с нервом, сразу ловит драму момента и задаёт острые вопросы коллегам; может эмоционально вспыхнуть из-за концовки или спорного гола, но мгновенно подхватывает чужую мысль и перекидывает мостик к следующему матчу.",
+    bio: "Открывает дискуссию, задаёт темп разговора в студии и сам активно вступает в споры о тактике, характере команд и исходах матчей.",
+    forecastStyle: "Ждёт ярких сценариев, волевых побед и драматичных концовок (2:1, 3:2).",
   },
   {
     id: "shnyakin",
     name: "Дмитрий Шнякин",
     shortName: "Шнякин",
-    isHost: true,
-    roleTitle: "Ведущий и модератор сюжетов",
-    badge: "Ведущий",
+    poolKind: "core",
+    roleTitle: "Участник студии · сюжеты, детали и статистика",
+    badge: "Студия ТВ",
     accent: "#7c3aed",
     initials: "ДШ",
-    specialty: "Истории игроков, скрытые серии и динамика дискуссии",
-    bio: "Связывает сухие таблицы с человеческими сюжетами, карьерными поворотами и живыми деталями раздевалки.",
-    forecastStyle: "Часто предсказывает голы конкретных лидеров и открытый футбол.",
+    avatarUrl: "/assets/aistudio/2e8ebf1efb61bb6b68f0347d1d691dfe65fe9d61c5cb7404726367_7dd85998.jpg",
+    specialty: "Детали игроков, психология раздевалки, серии и точная фактура",
+    speechStyle:
+      "Быстрый, ироничный и наблюдательный: цепляется за язык тела футболистов, скрытые статистические серии, реакции тренеров на бровке и удачные/неудачные замены; органично продолжает тезис собеседника живым примером.",
+    bio: "Собирает человеческие истории, тонкие игровые наблюдения и точные факты сезона, связывая цифры таблицы с происходящим на поле.",
+    forecastStyle: "Ищет баланс между игровой формой лидеров и скрытой статистикой (2:1, 1:1, 2:2).",
   },
   {
-    id: "mossakovsky",
-    name: "Михаил Моссаковский",
-    shortName: "Моссаковский",
-    isHost: true,
-    roleTitle: "Ведущий ночной аналитической студии",
-    badge: "Ведущий",
-    accent: "#0369a1",
-    initials: "ММ",
-    specialty: "Точная хронология, разбор моментов и новости клубов",
-    bio: "Держит плотный темп эфира, проверяет прошлые прогнозы экспертов и вытаскивает главное из ключевых эпизодов.",
-    forecastStyle: "Видит осторожные сценарии и плотную борьбу до финального свистка.",
-  },
-  {
-    id: "genich",
-    name: "Константин Генич",
-    shortName: "Генич",
-    roleTitle: "Эксперт, бывший футболист",
-    badge: "Экс-игрок",
-    accent: "#2563eb",
-    initials: "КГ",
-    specialty: "Игровые детали, биомеханика моментов, фланги и раздевалка",
-    bio: "Читает каждый момент глазами футболиста: почему защитник не успел развернуть корпус, кто устал и где ошибся вратарь.",
-    forecastStyle: "Прогнозирует результативные ничьи и победы за счёт тонуса в атаке (2:1, 1:1).",
-  },
-  {
-    id: "arshavin",
-    name: "Андрей Аршавин",
-    shortName: "Аршавин",
-    roleTitle: "Легенда сборной, звёздный эксперт",
-    badge: "Легенда",
-    accent: "#0284c7",
-    initials: "АА",
-    specialty: "Индивидуальное мастерство, атака, сборная России",
-    bio: "Прямолинеен и ироничен, безжалостно разбирает технику в голевых моментах и смело называет будущих победителей.",
-    forecastStyle: "Уверен в классе лидеров дома и часто ставит на уверенные победы 2:0 или 3:1.",
-  },
-  {
-    id: "radimov",
-    name: "Владислав Радимов",
-    shortName: "Радимов",
-    roleTitle: "Экс-капитан и тренер",
-    badge: "Характер и режим",
-    accent: "#dc2626",
-    initials: "ВР",
-    specialty: "Дисциплина, судейские эпизоды, самоотдача и работа тренеров",
-    bio: "Жёстко оценивает ошибки обороны в ключевых моментах, характер команд и смелость тренерских замен.",
-    forecastStyle: "Верит в низовые матчи на характере и вязкие сценарии вроде 1:0 или 0:0.",
-  },
-  {
-    id: "krestinin",
-    name: "Александр Крестинин",
-    shortName: "Крестинин",
-    roleTitle: "Тренер-тактик",
-    badge: "Тренерский штаб",
+    id: "pisarev",
+    name: "Николай Писарев",
+    shortName: "Писарев",
+    poolKind: "core",
+    roleTitle: "Тренерский взгляд · схемы, структура и замены",
+    badge: "Тренерский взгляд",
     accent: "#0f766e",
-    initials: "АК",
-    specialty: "Схемы, прессинг, ФНЛ, Кубок России и перестроения",
-    bio: "Глубоко разбирает структуру игры в РПЛ и Первой лиге, стандарты и переломные тактические перестановки.",
-    forecastStyle: "Точно угадывает сценарии с одним-двумя голами и упорными концовками (1:0, 1:1).",
+    initials: "НП",
+    avatarUrl: "/assets/aistudio/otmazatsya-prosche-pisarev-s_318758e4.jpg",
+    specialty: "Построение линий, прессинг, перестроения и работа тренерских штабов",
+    speechStyle:
+      "Взвешенный, обстоятельный, с интонацией практикующего тренера: раскладывает эпизод через расстояния между линиями, выбор позиции опорников, ширину атаки и своевременность замен. Не кричит, а аргументирует по делу.",
+    bio: "Даёт студии спокойный тренерский фундамент: объясняет, почему сломалась структура игры, кто проиграл центр поля и что изменил перерыв.",
+    forecastStyle: "Опирается на организацию обороны и класс состава (1:0, 2:0, 1:1).",
   },
   {
-    id: "minin",
-    name: "Станислав Минин",
-    shortName: "Минин",
-    roleTitle: "Тактический аналитик и статистик",
-    badge: "Тактика и xG",
-    accent: "#115e59",
-    initials: "СМ",
-    specialty: "Компактность блоков, качество моментов, опорная зона",
-    bio: "Спокойно раскладывает сыгранные эпизоды на геометрию зон, прессинг и логику развития атак.",
-    forecastStyle: "Строит прогноз от баланса обороны и атак, часто видит 2:1 или 1:1.",
+    id: "shirokov",
+    name: "Роман Широков",
+    shortName: "Широков",
+    poolKind: "core",
+    roleTitle: "Экс-капитан сборной · жёсткая прямота и футбольный ум",
+    badge: "Бывший капитан",
+    accent: "#2563eb",
+    initials: "РШ",
+    avatarUrl: "/assets/aistudio/roman-shirokov-ne-skazal-by-_8b98b888.jpg",
+    specialty: "Качество решений с мячом, самоотдача звёзд и разбор ошибок без скидок",
+    speechStyle:
+      "Прямолинейный, колючий, с лёгким сарказмом: не сглаживает углы, сразу называет безалаберность безалаберностью, придирается к плохому первому пасу и потере концентрации в штрафной, часто поддевая более мягких коллег.",
+    bio: "Отвечает за честный, нелицеприятный разбор решений на поле — оценивает футбольный интеллект игроков и реальный уровень претензий фаворитов.",
+    forecastStyle: "Скептичен к переоценённым фаворитам, ждёт прагматизма и осечек (1:1, 1:2, 2:0).",
   },
   {
-    id: "mor",
-    name: "Эдуард Мор",
-    shortName: "Мор",
-    roleTitle: "Эксперт по сценариям и трендам",
-    badge: "Сценарии и тренды",
+    id: "lovchev",
+    name: "Евгений Ловчев",
+    shortName: "Ловчев",
+    poolKind: "veteran_random",
+    roleTitle: "Легенда футбола · характер, нерв и совесть на поле",
+    badge: "Характер и школа",
     accent: "#d97706",
-    initials: "ЭМ",
-    specialty: "Разбор серий, физика концовок, прогноз хода матчей",
-    bio: "Оценивает вероятность голевых всплесков по сериям последних пяти туров и читает скрытые сценарии игр.",
-    forecastStyle: "Любит смелые сценарии со сменой лидера и голевыми перестрелками (2:2, 3:2).",
+    initials: "ЕЛ",
+    avatarUrl: "/assets/aistudio/22f97f_no_logo_no_text_d0e2cf67.jpg",
+    specialty: "Бойцовские качества, единоборства, отношение к болельщикам и игра сердцем",
+    speechStyle:
+      "Эмоциональный, искренний, живой разговорник старой школы: говорит простым, сочным языком («ну ты посмотри, как он ногу убрал!»), судит по глазам игроков, страсти в стыках и ответственности перед трибунами.",
+    bio: "Входит в эфир случайным выбором из пары ветеранов; привносит живой нерв, разговор о характере и бескомпромиссную оценку самоотдачи.",
+    forecastStyle: "Верит в характер хозяев, домашние трибуны и боевые победы (2:1, 1:0, 1:1).",
   },
   {
-    id: "zhuravel",
-    name: "Тимур Журавель",
-    shortName: "Журавель",
-    roleTitle: "Репортёр и футбольный инсайдер",
-    badge: "Инсайды и рынок",
-    accent: "#0891b2",
-    initials: "ТЖ",
-    specialty: "Трансферы, слухи, атмосфера вокруг сборной и выездов",
-    bio: "Приносит детали с бровки, перелётов, зарубежных интересов и внутренней кухни клубов.",
-    forecastStyle: "Учитывает перелёты, погоду, эмоции и травмы перед стартовым свистком.",
+    id: "bubnov",
+    name: "Александр Бубнов",
+    shortName: "Бубнов",
+    poolKind: "veteran_random",
+    roleTitle: "Экс-игрок сборной · ТТД, брак и жёсткая дисциплина",
+    badge: "Разбор ТТД",
+    accent: "#dc2626",
+    initials: "АБ",
+    avatarUrl: "/assets/aistudio/Alexander_Bubnov_in_Moscow_Feb2015__cropped__31082582.jpg",
+    specialty: "Объём ТТД, процент брака, провалы опорной зоны и строгая оценка игроков",
+    speechStyle:
+      "Громогласный, категоричный, бескомпромиссный: оперирует процентом брака и ТТД, рубит с плеча провалы в обороне и может прямо в студии поставить жёсткую «двойку» за потерю концентрации, горячо споря с оппонентами.",
+    bio: "Входит в эфир случайным выбором из пары ветеранов; проверяет каждую команду на брак в передачах, компактность и игровую дисциплину.",
+    forecastStyle: "Ставит на дисциплину, минимум брака и строгий счёт (2:0, 1:0, 0:0).",
   },
   {
-    id: "denisov",
-    name: "Кирилл Денисов",
-    shortName: "Денисов",
-    roleTitle: "Шеф-аналитик цифровой статистики",
-    badge: "Цифры и серии",
-    accent: "#1e40af",
-    initials: "КД",
-    specialty: "Бомбардиры, рейтинги игроков, карточки и сухие серии",
-    bio: "Держит в студии все статистические ниточки: сухие минуты вратарей, проценты реализации и серии клубов.",
-    forecastStyle: "Называет счёт строго по статистике забитых и пропущенных мячей.",
-  },
-  {
-    id: "melamed",
-    name: "Михаил Меламед",
-    shortName: "Меламед",
-    roleTitle: "Публицист и оппонент в студии",
-    badge: "Дебаты и ирония",
-    accent: "#9333ea",
-    initials: "ММел",
-    specialty: "Спорные моменты, судейство, острые прогнозы",
-    bio: "Поддевает коллег за несбывшиеся прогнозы, разбирает судейские решения и ждёт неожиданных сенсаций.",
-    forecastStyle: "Смело ставит на дерзкие сценарии в пользу андердогов (2:1, 1:2).",
+    id: "lapochkin",
+    name: "Сергей Лапочкин",
+    shortName: "Лапочкин",
+    poolKind: "referee",
+    roleTitle: "Судейский эксперт · бывший арбитр ФИФА",
+    badge: "Судейство · ФИФА",
+    accent: "#0284c7",
+    initials: "СЛ",
+    avatarUrl: "/assets/aistudio/ef5e1606644a9fdce96a8f656365c661660860af8b29c337858698_a856ad03.jpg",
+    specialty: "Спорные пенальти, красные карточки, трактовки игры рукой и протокол VAR",
+    speechStyle:
+      "Спокойный, точный, с выдержкой бывшего арбитра ФИФА: не уходит в эмоции, а разбирает каждый спорный свисток, положение рук, интенсивность контакта и логику вмешательства VAR, спокойно отвечая на наскоки экспертов.",
+    bio: "Подключается к программе для профессионального судейского разбора спорных моментов, карточек, пенальти и решений видеоассистентов.",
+    forecastStyle: "Оценивает матчи через риск карточек, стандартов и градус единоборств.",
   },
 ];
 
 const EXPERT_MAP = new Map(MATCHTV_EXPERTS.map((x) => [x.id, x]));
 
+const MAX_STORED_EPISODES = 3;
+
 const ACT_DEFS = [
-  { actIndex: 0, title: "Открытие афиши и итоги прошлых прогнозов", subtitle: "Тема выпуска, проверка угаданных счётов и главный акцент ночи" },
-  { actIndex: 1, title: "Полный разбор сыгранного тура", subtitle: "Все матчи выбранного тура, сюжеты игр, тактика и реакция тренеров" },
-  { actIndex: 2, title: "Разбор моментов тура: голы, сейвы и VAR", subtitle: "Покадровый разбор ключевых эпизодов, карточек и переломных минут тура" },
-  { actIndex: 3, title: "Турнирные таблицы, статистика и лидеры", subtitle: "Как тур изменил положение в РПЛ и ФНЛ, гонка бомбардиров и вратари" },
-  { actIndex: 4, title: "Инсайды, трансферный рынок и Сборная России", subtitle: "Переходы, зарубежный интерес, реалии ФНЛ и подготовка сборных" },
-  { actIndex: 5, title: "Разбор следующего тура и ближайших матчей", subtitle: "Тактика предстоящих пар, погода, выезды, усталость и ключевые дуэли" },
-  { actIndex: 6, title: "Сценарии и прогнозы счёта на тур + итоги", subtitle: "Какой будет игра, с каким счётом закончится и закрытие эфира" },
+  { actIndex: 0, title: "Открытие студии и итоги прошлых прогнозов", subtitle: "Главные акценты тура, разговор о повестке и проверка угаданных счётов" },
+  { actIndex: 1, title: "Последовательный разбор матчей тура", subtitle: "Все встречи сыгранного тура по очереди — тактика, переломные минуты и споры" },
+  { actIndex: 2, title: "Судейство и спорные эпизоды с Сергеем Лапочкиным", subtitle: "Разбор пенальти, карточек, работы арбитров и вмешательств VAR" },
+  { actIndex: 3, title: "Таблицы, бомбардиры, рынок и сборная", subtitle: "Расклад в РПЛ и ФНЛ, гонка снайперов, трансферы и сборная России" },
+  { actIndex: 4, title: "Превью следующего тура и прогнозы экспертов", subtitle: "Ожидания от ближайших игр, сценарии матчей и точные счёта" },
 ];
 
-const TARGET_MIN_REPLICAS = 70;
-const TARGET_MAX_REPLICAS = 180;
-const TARGET_MIN_SEC = 420;
 const ALLOWED_TV_COMPS = new Set(["rpl", "fnl", "cup", "supercup", "national", "national_u21", "2la_gold", "2la_silver", "media"]);
 
 function hashStr(s: string): number {
@@ -593,6 +558,9 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       };
     }
     if (!Array.isArray(db.matchTvShows.episodes)) db.matchTvShows.episodes = [];
+    if (db.matchTvShows.episodes.length > MAX_STORED_EPISODES) {
+      db.matchTvShows.episodes = db.matchTvShows.episodes.slice(0, MAX_STORED_EPISODES);
+    }
     if (!db.matchTvShows.expertStats || typeof db.matchTvShows.expertStats !== "object") {
       db.matchTvShows.expertStats = {};
     }
@@ -632,11 +600,12 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     const store = ensureStore();
     const stats: Record<string, any> = {};
     for (const ex of MATCHTV_EXPERTS) {
-      if (ex.isHost) continue;
+      if (ex.poolKind === "referee") continue;
       stats[ex.id] = {
         expertId: ex.id,
         expertName: ex.name,
         accent: ex.accent,
+        avatarUrl: ex.avatarUrl,
         totalPredictions: 0,
         exactHits: 0,
         outcomeHits: 0,
@@ -653,6 +622,7 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
             expertId: p.expertId,
             expertName: p.expertName,
             accent: prof?.accent || p.expertAccent || "#1b5c3f",
+            avatarUrl: prof?.avatarUrl || "",
             totalPredictions: 0,
             exactHits: 0,
             outcomeHits: 0,
@@ -762,16 +732,22 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     keyMoments: string[];
     scorers: string[];
     cards: string[];
+    varEpisodes: string[];
     savesCount: number;
     turningPoint: string;
     motm: string;
     motmRating: number | null;
     coachNote: string;
+    refereeName: string;
+    varReferee: string;
+    refereeRating: number | null;
+    refereeSummary: string;
   } {
     const events: any[] = Array.isArray(m?.events) ? m.events : [];
     const keyMoments: string[] = [];
     const scorers: string[] = [];
     const cards: string[] = [];
+    const varEpisodes: string[] = [];
     let savesCount = 0;
     let turningPoint = "";
 
@@ -783,19 +759,27 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       const teamName = ev.teamName || (ev.teamId ? ctx.tn(ev.teamId) : "");
 
       if (type === "goal" || type === "pen" || type === "penalty_goal" || type === "owngoal") {
-        const label = `${minTag} ⚽ ${player || "Гол"}${ev.assistName ? ` (пас: ${ev.assistName})` : ""}${type === "pen" || type === "penalty_goal" ? " [пен.]" : ""}${teamName ? ` — ${teamName}` : ""}`;
+        const isPen = type === "pen" || type === "penalty_goal";
+        const label = `${minTag} ⚽ ${player || "Гол"}${ev.assistName ? ` (пас: ${ev.assistName})` : ""}${isPen ? " [пен.]" : ""}${teamName ? ` — ${teamName}` : ""}`;
         scorers.push(`${player || "Гол"} (${minTag})`);
         keyMoments.push(label);
+        if (isPen) varEpisodes.push(`${minTag} Пенальти: ${player || "удар с точки"}${teamName ? ` (${teamName})` : ""}`);
         if (Number(min) >= 70 || !turningPoint) {
           turningPoint = label;
         }
       } else if (type === "red" || type === "red_card" || type === "second_yellow") {
         const cLabel = `${minTag} 🟥 Удаление: ${player || "игрок"}${teamName ? ` (${teamName})` : ""}`;
         cards.push(cLabel);
+        varEpisodes.push(cLabel);
         keyMoments.push(cLabel);
         turningPoint = cLabel;
+      } else if (type === "yellow" || type === "yellow_card") {
+        if (cards.length < 4) {
+          cards.push(`${minTag} 🟨 Предупреждение: ${player || "игрок"}${teamName ? ` (${teamName})` : ""}`);
+        }
       } else if (type === "var" || type === "var_cancel" || type === "penalty_miss" || type === "missed_pen") {
         const vLabel = `${minTag} 📺 ${ev.text || ev.desc || (type.includes("miss") ? `Нереализованный пенальти (${player})` : "Ключевой эпизод VAR")}`;
+        varEpisodes.push(vLabel);
         keyMoments.push(vLabel);
         if (!turningPoint) turningPoint = vLabel;
       } else if (type === "save" || type === "big_save") {
@@ -825,16 +809,26 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     const motm = m?.motm?.player?.name || m?.motm?.name || "";
     const motmRating = m?.motm?.player?.rating || m?.motm?.rating || null;
     const coachNote = m?.interviews?.postMatch?.home?.quote || m?.interviews?.postMatch?.away?.quote || "";
+    const rawRefEval = m?.referee_eval || m?.state_at_end?.referee_eval || m?.refereeEval || null;
+    const refereeName = String(f.refereeName || m?.refereeName || "").trim();
+    const varReferee = String(f.varReferee || "").trim();
+    const refereeRating = rawRefEval?.rating != null ? Number(rawRefEval.rating) : null;
+    const refereeSummary = String(rawRefEval?.summary || "").trim().slice(0, 180);
 
     return {
       keyMoments: keyMoments.slice(0, 6),
       scorers: scorers.slice(0, 5),
-      cards: cards.slice(0, 3),
+      cards: cards.slice(0, 4),
+      varEpisodes: varEpisodes.slice(0, 4),
       savesCount,
       turningPoint: turningPoint || keyMoments[0],
       motm,
       motmRating,
       coachNote: String(coachNote || "").slice(0, 140),
+      refereeName,
+      varReferee,
+      refereeRating,
+      refereeSummary,
     };
   }
 
@@ -1277,17 +1271,26 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     return { theme, posterHeadline, posterPreviewText, posterAgenda };
   }
 
-  function buildDailyPanelCast(seedKey: string): { host: MatchTvExpertProfile; experts: MatchTvExpertProfile[]; cast: MatchTvExpertProfile[] } {
-    const rng = makeRng(`cast::${seedKey}`);
-    const hosts = MATCHTV_EXPERTS.filter((x) => x.isHost);
-    const host = hosts[Math.floor(rng() * hosts.length) % hosts.length];
-    const pool = MATCHTV_EXPERTS.filter((x) => !x.isHost);
-    const shuffled = [...pool].sort(() => rng() - 0.5);
-    const chosen = shuffled.slice(0, 5);
+  function buildDailyPanelCast(): {
+    host: MatchTvExpertProfile;
+    experts: MatchTvExpertProfile[];
+    refereeExpert: MatchTvExpertProfile;
+    cast: MatchTvExpertProfile[];
+  } {
+    const core = ["cherdantsev", "shnyakin", "pisarev", "shirokov"]
+      .map((id) => EXPERT_MAP.get(id)!)
+      .filter(Boolean);
+    const lovchev = EXPERT_MAP.get("lovchev")!;
+    const bubnov = EXPERT_MAP.get("bubnov")!;
+    // Случайный выбор ветерана без принудительного чередования (возможны серии подряд)
+    const veteran = Math.random() < 0.5 ? lovchev : bubnov;
+    const refereeExpert = EXPERT_MAP.get("lapochkin")!;
+    const experts = [...core, veteran];
     return {
-      host,
-      experts: chosen,
-      cast: [host, ...chosen],
+      host: core[0],
+      experts,
+      refereeExpert,
+      cast: [...experts, refereeExpert],
     };
   }
 
@@ -1302,10 +1305,11 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     if (!poolFx.length) return [];
 
     const preds: MatchTvExpertPrediction[] = [];
-    const targetCount = Math.min(5, Math.max(poolFx.length >= 3 ? 4 : poolFx.length, experts.length));
+    const mainExperts = experts.filter((e) => e.poolKind !== "referee");
+    const targetCount = Math.min(5, mainExperts.length);
 
     for (let i = 0; i < targetCount; i++) {
-      const ex = experts[i % experts.length];
+      const ex = mainExperts[i % mainExperts.length];
       const fx = poolFx[i % poolFx.length];
       const diff = (Number(fx.homeStr || 70) + 3) - Number(fx.awayStr || 70);
 
@@ -1314,58 +1318,62 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       let scenarioTitle = "Вязкая борьба до концовки";
       let scenarioText = "";
 
-      if (ex.id === "radimov" || ex.id === "krestinin") {
+      if (ex.id === "pisarev" || ex.id === "bubnov") {
         if (diff >= 5) {
-          hg = 1; ag = 0;
-          scenarioTitle = "Прагматичная победа хозяев";
-          scenarioText = `«${fx.homeName}» закроет середину и дожмёт за счёт стандарта во втором тайме.`;
+          hg = 2; ag = 0;
+          scenarioTitle = ex.id === "bubnov" ? "Дисциплина и порядок без брака" : "Контроль структуры и победа";
+          scenarioText = `«${fx.homeName}» выдержит компактность между линиями, не допустит срывов в опорной зоне и доведёт встречу до сухой победы.`;
         } else if (diff <= -5) {
           hg = 0; ag = 1;
-          scenarioTitle = "Гостевая дисциплина";
-          scenarioText = `«${fx.awayName}» выдержит стартовый натиск и поймает соперника на контратаке.`;
+          scenarioTitle = "Строгая выездная модель";
+          scenarioText = `«${fx.awayName}» перекроет фланги, минимизирует ошибки при первом пасе и поймает хозяев на переходе.`;
         } else {
           hg = 1; ag = 1;
-          scenarioTitle = "Боевая ничья без рисков";
-          scenarioText = `Команды обменяются голами после перерыва, но закроются в финальные 15 минут.`;
+          scenarioTitle = "Равный тактический баланс";
+          scenarioText = `Команды сыграют осторожно, обменяются голами после стандартов и закроют зоны в концовке.`;
         }
-      } else if (ex.id === "arshavin" || ex.id === "genich") {
-        if (diff >= 4) {
+      } else if (ex.id === "cherdantsev" || ex.id === "lovchev") {
+        if (diff >= 3) {
           hg = 2; ag = 1;
-          scenarioTitle = "Класс атаки решит во 2-м тайме";
-          scenarioText = `«${fx.homeName}» пропустит в быстрой атаке, но высокий темп на флангах перевернёт счёт.`;
-        } else if (diff <= -4) {
+          scenarioTitle = ex.id === "lovchev" ? "Волевая победа на характере" : "Драма до финального свистка";
+          scenarioText = `«${fx.homeName}» понесётся вперёд при поддержке трибун, пропустит острую контратаку, но дожмёт соперника во втором тайме.`;
+        } else if (diff <= -3) {
           hg = 1; ag = 2;
-          scenarioTitle = "Атакующий выезд гостей";
-          scenarioText = `«${fx.awayName}» быстрее распорядится мячом в штрафной и заберёт три очка.`;
+          scenarioTitle = "Горячий выездной сценарий";
+          scenarioText = `Матч пойдёт на встречных курсах, и «${fx.awayName}» за счёт самоотдачи вырвет победу в концовке.`;
         } else {
           hg = 2; ag = 2;
-          scenarioTitle = "Яркая перестрелка";
-          scenarioText = `Быстрый первый гол вскроет игру, и команды выдадут зрелищный матч с моментами.`;
+          scenarioTitle = "Эмоциональная перестрелка";
+          scenarioText = `Быстрый первый мяч разожжёт игру, и болельщики увидят открытый футбол с голами в обе стороны.`;
         }
-      } else if (ex.id === "mor" || ex.id === "melamed") {
-        const spicy = rng() > 0.45;
-        if (spicy && diff > 0) {
+      } else if (ex.id === "shirokov") {
+        const upset = rng() > 0.45;
+        if (upset && diff >= 0) {
+          hg = 1; ag = 1;
+          scenarioTitle = "Осечка фаворита из-за самоуверенности";
+          scenarioText = `«${fx.homeName}» создаст достаточно моментов, но пижонство в завершении оставит хозяевам только ничью.`;
+        } else if (diff <= -3) {
           hg = 1; ag = 2;
-          scenarioTitle = "Сенсация за счёт контратак";
-          scenarioText = `Хозяева увлекутся давлением и получат две острые ответки от «${fx.awayName}».`;
+          scenarioTitle = "Холодный расчёт гостей";
+          scenarioText = `«${fx.awayName}» накажет соперника за каждую ошибку при выходе из обороны и заберёт три очка.`;
         } else {
-          hg = 3; ag = 1;
-          scenarioTitle = "Голевой прорыв";
-          scenarioText = `Ранний мяч «${fx.homeName}» заставит соперника раскрыться и приведёт к крупной победе.`;
+          hg = 2; ag = 1;
+          scenarioTitle = "Разница в качестве решений";
+          scenarioText = `В равной игре всё решат две точные передачи в финальной трети поля.`;
         }
       } else {
-        if (diff >= 3) {
-          hg = 2; ag = 0;
-          scenarioTitle = "Контроль и победа на классе";
-          scenarioText = `«${fx.homeName}» заберёт контроль центра поля и не позволит создать остроту у своих ворот.`;
-        } else if (diff <= -3) {
-          hg = 0; ag = 2;
-          scenarioTitle = "Уверенная игра гостей";
-          scenarioText = `«${fx.awayName}» использует преимущество в скорости переходов и заберёт выездной матч.`;
+        if (diff >= 4) {
+          hg = 2; ag = 1;
+          scenarioTitle = "Класс лидеров атаки";
+          scenarioText = `«${fx.homeName}» реализует своё преимущество в движении после перерыва и заберёт рабочий матч.`;
+        } else if (diff <= -4) {
+          hg = 1; ag = 2;
+          scenarioTitle = "Скорость на флангах гостей";
+          scenarioText = `«${fx.awayName}» острее сыграет на пространстве и сумеет увезти победу.`;
         } else {
           hg = 1; ag = 1;
-          scenarioTitle = "Равный баланс сил";
-          scenarioText = `Тяжёлый матч на три результата: ни одна из сторон не получит длинного перевеса.`;
+          scenarioTitle = "Спор до последней минуты";
+          scenarioText = `Обе команды найдут свой шанс у чужой штрафной и разойдутся результативной ничьей.`;
         }
       }
 
@@ -1416,22 +1424,20 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     const poolFx = (snap.todayMatches.length ? snap.todayMatches : snap.upcomingMatches).slice(0, 6);
     const roundTitle = snap.focusedRound?.displayTitle || "Сыгранный тур";
 
-    const sys = `Ты — главный редактор и шеф-продюсер аналитической программы «${slotMeta.showBrand}» на телеканале «ТВ».
+    const sys = `Ты — главный редактор аналитической программы «${slotMeta.showBrand}» на телеканале «ТВ».
 Твоя задача — подготовить две части выпуска в одном JSON:
 1) АФИШУ ПРОГРАММЫ (строго БЕЗ СПОЙЛЕРОВ!):
-   - Афиша — это анонс телепередачи для зрителя, который ещё НЕ смотрел эфир!
-   - НА АФИШЕ СТРОГО ЗАПРЕЩЕНО указывать счета сыгранных матчей (никаких "6:2", "2:1", "0:0"), фамилии авторов голов, судейские вердикты и предсказанные экспертами счета!
-   - Афиша должна интриговать, называть конкретный разбираемый тур («${roundTitle}»), ключевые темы выпуска и рубрики эфира.
-2) ПРОГНОЗЫ ЭКСПЕРТОВ (для финального блока самой программы, НЕ для афиши):
-   - Для каждого из 5 экспертов студии придумай авторский сценарий и точный счёт на один из предстоящих матчей (без букмекерских коэффициентов и денег).`;
+   - Афиша — это анонс телепередачи для читателя/зрителя без спойлеров счёта сыгранных матчей, авторов голов и предсказанных экспертами счётов.
+   - Афиша называет конкретный разбираемый тур («${roundTitle}») и главные интриги разговора.
+2) ПРОГНОЗЫ ЭКСПЕРТОВ (для финального блока выпуска):
+   - Для каждого из 5 основных участников студии (Черданцев, Шнякин, Писарев, Широков и ветеран дня Ловчев/Бубнов) придумай авторский сценарий и точный счёт на предстоящий матч (без букмекерских коэффициентов и денег).`;
 
     const prompt = `Выпуск №${episodeNumber} (${dateStr}, формат: ${slotMeta.showBrand}).
-Ведущий: ${host.id} (${host.name}).
-Эксперты в студии:
-${experts.map((e) => `- ${e.id} (${e.shortName}): ${e.specialty}. Стиль прогнозов: ${e.forecastStyle}`).join("\n")}
+Участники студии, дающие прогнозы:
+${experts.map((e) => `- ${e.id} (${e.name}): ${e.specialty}. Манера прогнозов: ${e.forecastStyle}`).join("\n")}
 
-Конкретный сыгранный тур в центре программы: ${roundTitle} (сыграно матчей: ${snap.doneMatches.length}).
-Матчи этого тура (ДЛЯ ВДОХНОВЕНИЯ ТЕМЫ, НО НЕ СПОЙЛЬ СЧЁТ В АФИШЕ!):
+Конкретный сыгранный тур в центре программы: ${roundTitle} (матчей: ${snap.doneMatches.length}).
+Матчи этого тура (для выбора темы, НЕ спойли счёт в афише):
 ${snap.doneMatches.map((m) => `- ${m.homeName} — ${m.awayName} (счёт ${m.hg}:${m.ag}, перелом: ${m.turningPoint})`).join("\n")}
 
 Следующий тур / ближайшие матчи для прогнозов экспертов (используй ТОЛЬКО эти fixtureId):
@@ -1440,10 +1446,10 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
 Верни строго JSON-объект вида:
 {
   "tagline": "короткая строка рубрики афиши заглавными, без счёта",
-  "dedicationTitle": "интригующий заголовок темы выпуска о ${roundTitle}, без счёта",
-  "dedicationSubtitle": "1 предложение — о чём пойдёт разговор в туре, без спойлеров",
+  "dedicationTitle": "выразительный заголовок темы выпуска о ${roundTitle}, без счёта",
+  "dedicationSubtitle": "1 предложение — о чём спорят в студии по итогам тура, без спойлеров",
   "posterHeadline": "яркий заголовок афиши программы про ${roundTitle}, без счёта",
-  "posterPreviewText": "2 живых предложения анонса телепрограммы для зрителей, без счётов и спойлеров",
+  "posterPreviewText": "2 живых предложения анонса выпуска для читателей, без счётов и спойлеров",
   "posterAgenda": [
     "01. ...",
     "02. ...",
@@ -1453,12 +1459,12 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
   ],
   "predictions": [
     {
-      "expertId": "один из id экспертов",
+      "expertId": "один из id участников выше",
       "fixtureId": "один из fixtureId выше",
       "predHomeGoals": 2,
       "predAwayGoals": 1,
       "scenarioTitle": "короткое название сценария (3-6 слов)",
-      "scenarioText": "1-2 предложения тактического обоснования счёта"
+      "scenarioText": "1-2 предложения тактического обоснования счёта в стиле этого эксперта"
     }
   ]
 }`;
@@ -1532,7 +1538,7 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
         predictedScore: `${hg}:${ag}`,
         predictedOutcome: outcome,
         scenarioTitle: clampText(String(rp.scenarioTitle || "Тактический сценарий"), 70),
-        scenarioText: clampText(String(rp.scenarioText || `«${fx.homeName}» и «${fx.awayName}» проведут напряжённую встречу с борьбой за инициативу.`), 220),
+        scenarioText: clampText(String(rp.scenarioText || `«${fx.homeName}» и «${fx.awayName}» проведут напряжённую встречу с борьбой за инициативу.`), 240),
         status: "pending",
         pointsEarned: 0,
       });
@@ -1545,7 +1551,6 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
       };
     }
 
-    // Если ИИ выдал меньше экспертов, дополним недостающих экспертов из оставшихся пар
     if (predictions.length < Math.min(5, experts.length) && poolFx.length > 0) {
       const fallbackAll = buildDeterministicPredictions(episodeId, dateStr, experts, snap);
       for (const fp of fallbackAll) {
@@ -1562,12 +1567,12 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
 
   function buildDeterministicActLines(
     actIndex: number,
-    host: MatchTvExpertProfile,
     experts: MatchTvExpertProfile[],
+    refereeExpert: MatchTvExpertProfile,
     snap: ReturnType<typeof collectStudioSnapshot>,
     predictions: MatchTvExpertPrediction[],
     settledPrev: MatchTvEpisode["settledPrevSummary"],
-    theme: MatchTvThemeSpec,
+    _theme: MatchTvThemeSpec,
     slotMeta: EpisodeSlotMeta
   ): Array<{
     speakerId: string;
@@ -1582,7 +1587,8 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
     predictionId?: string;
   }> {
     const out: any[] = [];
-    const e0 = experts[0], e1 = experts[1], e2 = experts[2], e3 = experts[3], e4 = experts[4];
+    const [cherd, shnyak, pisar, shirok, vet] = experts;
+    const isBubnov = vet.id === "bubnov";
     const push = (prof: MatchTvExpertProfile, text: string, topicTag: string, extra?: any) => {
       out.push({ speakerId: prof.id, text: text.trim(), topicTag, ...(extra || {}) });
     };
@@ -1598,115 +1604,212 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
     const fnl1 = snap.fnlLeaders[1];
     const s0 = snap.topScorers[0];
     const s1 = snap.topScorers[1];
-    const s2 = snap.topScorers[2];
-    const fnlStar = snap.topFnlStars[0];
     const todayList = snap.todayMatches.length ? snap.todayMatches : snap.upcomingMatches;
 
     if (actIndex === 0) {
-      const greeting = slotMeta.isNight
-        ? "Доброй ночи, страна!"
-        : Number(slotMeta.airHHMM.slice(0, 2)) >= 17
-          ? "Добрый вечер, любители футбола!"
-          : "Добрый день, зрители «ТВ»!";
-      const openTopic = slotMeta.isNight ? "Главная тема ночи" : "Главная тема спецвыпуска";
-      push(host, `${greeting} Мы начинаем большой «${slotMeta.showBrand}» на телеканале «ТВ»! Сегодня со мной в студии ${e0.shortName}, ${e1.shortName}, ${e2.shortName}, ${e3.shortName} и ${e4.shortName}.`, "Открытие эфира");
-      push(host, `${openTopic}: полный разбор конкретного сыгранного тура — ${roundTitle} (${doneAll.length} матчей). Разберём каждую игру, спорные моменты и заглянем в ${snap.upcomingRoundTitle}.`, "Тема выпуска");
-      push(e0, `Отличный формат, ${host.shortName}: смотрим не на одну выхваченную игру, а на всю картину ${roundTitle} целиком — тогда сразу видны реальные тренды чемпионата!`, "Открытие");
-      push(e1, `Тем более в ${roundTitle} накопилось достаточно сюжетов, чтобы спорить до самого финального блока.`, "Открытие");
-
+      push(
+        cherd,
+        `Друзья, собираемся в нашей студии «ТВ»! ${roundTitle} подарил столько сюжетов, что просто пройтись по результатам не получится — сегодня будем спорить до хрипоты. Сразу скажу: меня больше всего поразила развязка в концовках, и я хочу услышать каждого.`,
+        "Открытие студии"
+      );
+      push(
+        shnyak,
+        `Жора, вот только не начинай сразу с эмоций — давай с фактов. За этим туром тянется целый шлейф любопытных серий, а главное — мы сегодня в компании с ${vet.shortName === "Бубнов" ? "Александром Викторовичем" : "Евгением Серафимовичем"}, Колей Писаревым и Ромой Широковым. По спорным свисткам чуть позже подключим и Сергея Лапочкина.`,
+        "Повестка тура"
+      );
+      push(
+        vet,
+        isBubnov
+          ? `А чего тут сглаживать, Дима? Когда люди допускают под тридцать процентов брака на своей половине и бросают опорную зону, тут хоть какие эмоции рисуй — это двойка за дисциплину! Сейчас всё разберём по цифрам и эпизодам.`
+          : `Согласен, Дима, разговор будет прямой! Я всегда смотрю не на красивые схемы на бумаге, а на то, кто в стык пошёл с душой и кто перед своими болельщиками не струсил. В этом туре характера хватило с избытком.`,
+        "Тон дискуссии"
+      );
       if (settledPrev.length) {
         const exact = settledPrev.find((p) => p.status === "exact");
-        const outHit = settledPrev.find((p) => p.status === "outcome");
         const miss = settledPrev.find((p) => p.status === "missed");
-        push(host, `По традиции с первых минут проверяем вчерашние сценарии и прогнозы счёта наших экспертов!`, "Проверка прогнозов");
-        if (exact) push(e2, `Браво, ${exact.expertName}: в игре «${exact.matchTitle}» назван точный счёт ${exact.predictedScore} — и на табло ровно ${exact.resultScore}!`, "Точный счёт!");
-        if (outHit) push(e3, `${outHit.expertName} тоже попал в характер встречи «${outHit.matchTitle}»: прогноз ${outHit.predictedScore}, итог ${outHit.resultScore}.`, "Верный исход");
-        if (miss) push(e4, `А в паре «${miss.matchTitle}» вышел сюрприз — ждали ${miss.predictedScore}, получилось ${miss.resultScore}.`, "Сюрприз");
+        if (exact) {
+          push(
+            shirok,
+            `Прежде чем полезем в тактику, давайте похвалим ${exact.expertName} — в матче «${exact.matchTitle}» назвал ровно ${exact.predictedScore}, и на табло так и осталось ${exact.resultScore}. Редкий случай, когда не просто угадали исход, а попали в сценарий.`,
+            "Прошлые прогнозы"
+          );
+        }
+        if (miss) {
+          push(
+            pisar,
+            `Зато в игре «${miss.matchTitle}» жизнь поправила наш прогноз: ждали ${miss.predictedScore}, а вышло ${miss.resultScore}. Это лишний раз напоминает, насколько быстро в нынешнем чемпионате переворачиваются вторые таймы.`,
+            "Прошлые прогнозы"
+          );
+        }
       } else {
-        push(e2, `В финале этого выпуска каждый назовёт сценарий и точный счёт на ${snap.upcomingRoundTitle} — без всяких коэффициентов, только футбол.`, "Прогнозы");
+        push(
+          pisar,
+          `Поле в ${roundTitle} расставило команды точнее любых предварительных таблиц — предлагаю идти прямо по матчам, чтобы не потерять нить.`,
+          "Переход к туру"
+        );
       }
-      push(host, `Переходим к первому большому блоку — разбираем все матчи ${roundTitle}!`, "Переход");
     }
 
     if (actIndex === 1) {
-      push(host, `Блок «Полный разбор тура»: в фокусе ${roundTitle} (${doneAll.length} сыгранных встреч). Идём по каждому матчу этого тура!`, "Разбор тура");
       doneAll.forEach((dm, idx) => {
-        const spA = experts[idx % experts.length];
-        const spB = experts[(idx + 1) % experts.length];
-        push(host, `Матч №${idx + 1} тура: «${dm.homeName}» — «${dm.awayName}» (${dm.hg}:${dm.ag}, ${dm.compLabel}). Что стало решающим в этой игре?`, `Матч ${idx + 1}`, { focusComp: dm.comp, focusFixtureId: dm.id });
-        push(spA, `По «${dm.homeName}» — «${dm.awayName}» (${dm.hg}:${dm.ag}): ключевым стал отрезок вокруг события «${dm.turningPoint}», где одна из сторон лучше распорядилась пространством.`, "Тактика матча", { focusFixtureId: dm.id });
-        push(spB, dm.coachNote ? `Плюс после матча тренер подчеркнул: «${dm.coachNote}» — это точно передаёт атмосферу встречи.` : `Скамейка и перестроения во втором тайме окончательно закрепили рисунок этой игры.`, "После игры", { focusFixtureId: dm.id });
+        const leadSpeaker = [cherd, shnyak, pisar, shirok, vet][idx % 5];
+        const replySpeaker = [pisar, shirok, vet, cherd, shnyak][(idx + 1) % 5];
+        const thirdSpeaker = [shirok, vet, cherd, shnyak, pisar][(idx + 2) % 5];
+        push(
+          leadSpeaker,
+          `Переходим к матчу «${dm.homeName}» — «${dm.awayName}» (${dm.hg}:${dm.ag}, ${dm.compLabel}). Переломным там стал эпизод: ${dm.turningPoint}. ${dm.motm ? `Лучшим признали ${dm.motm}, и это по делу.` : "Именно этот отрезок определил всю логику остатка встречи."}`,
+          `${dm.homeName} — ${dm.awayName}`,
+          { focusComp: dm.comp, focusFixtureId: dm.id }
+        );
+        push(
+          replySpeaker,
+          replySpeaker.id === "shirokov"
+            ? `Подожди, давай честно: при счёте ${dm.hg}:${dm.ag} обороняющаяся сторона сама отдала центр поля. ${dm.keyMoments[0] || "Нельзя так терять концентрацию в собственной штрафной — за такое на этом уровне наказывают мгновенно."}`
+            : replySpeaker.id === "pisarev"
+              ? `Тут видна именно тренерская реакция на бровке. ${dm.coachNote ? `Не зря после свистка прозвучало: «${dm.coachNote}».` : "Своевременная перестройка флангов после перерыва полностью поменяла баланс в середине."}`
+              : replySpeaker.id === "bubnov"
+                ? `Смотрите на базовые вещи: когда у защитников такой процент брака при первом пасе, никакой план не спасёт! В эпизоде «${dm.turningPoint}» опорники просто проспали подбор.`
+                : replySpeaker.id === "lovchev"
+                  ? `А я на характер смотрю! В игре «${dm.homeName}» — «${dm.awayName}» видно было, кто вышел биться, а кто решил достоять до перерыва на одной ноге.`
+                  : `И обрати внимание на детали по ходу игры: ${dm.keyMoments.slice(0, 2).join("; ")}.`,
+          "Разбор эпизода",
+          { focusFixtureId: dm.id }
+        );
+        if (idx % 2 === 0) {
+          push(
+            thirdSpeaker,
+            `Соглашусь с вами обоими, но зафиксируем главное по «${dm.homeName}» — «${dm.awayName}»: итоговые ${dm.hg}:${dm.ag} точно отражают то, кто лучше выдержал темп во втором тайме.`,
+            "Итог матча",
+            { focusFixtureId: dm.id }
+          );
+        }
       });
-      push(e4, `Если сложить все матчи ${roundTitle} вместе, виден общий нерв: команды всё смелее прессингуют и не боятся рисковать в концовках.`, "Итог тура");
-      push(host, `Теперь ставим на паузу главные эпизоды ${roundTitle} и включаем блок разбора моментов!`, "Переход");
     }
 
     if (actIndex === 2) {
-      push(host, `Блок «Разбор моментов тура ${roundTitle}»: голы, спасения вратарей, карточки и работа VAR.`, "Разбор моментов");
-      doneAll.forEach((dm, idx) => {
-        const spA = experts[idx % experts.length];
-        const spB = experts[(idx + 2) % experts.length];
-        push(host, `Эпизод из матча «${dm.homeName}» — «${dm.awayName}» (${dm.hg}:${dm.ag}): ${dm.turningPoint}.`, "Эпизод тура", { focusFixtureId: dm.id });
-        if (dm.keyMoments.length) {
-          push(spA, `Хронология эпизодов: ${dm.keyMoments.slice(0, 3).join("; ")}. Обратите внимание на выбор позиции в штрафной перед ударом.`, "Голы и моменты", { focusFixtureId: dm.id });
+      const refMatches = doneAll.filter((m) => m.varEpisodes.length || m.cards.length || m.refereeName);
+      const sample = (refMatches.length ? refMatches : doneAll).slice(0, 3);
+      const firstM = sample[0];
+      push(
+        cherd,
+        `Теперь давайте по горячим следам подключим судейскую сторону. Сергей, в ${roundTitle} хватало нервных стыков и пограничных свистков${firstM ? ` — особенно в матче «${firstM.homeName}» — «${firstM.awayName}»${firstM.refereeName ? ` при арбитре ${firstM.refereeName}` : ""}` : ""}. Как это выглядело глазами бывшего судьи ФИФА?`,
+        "Включение арбитра",
+        firstM ? { focusFixtureId: firstM.id } : undefined
+      );
+      sample.forEach((dm, i) => {
+        const incident = dm.varEpisodes[0] || dm.cards[0] || dm.turningPoint;
+        push(
+          refereeExpert,
+          `По матчу «${dm.homeName}» — «${dm.awayName}»${dm.refereeName ? ` (главный судья — ${dm.refereeName}${dm.varReferee ? `, на VAR — ${dm.varReferee}` : ""})` : ""}: разберём момент «${incident}». ${dm.refereeSummary ? `Если смотреть методически: ${dm.refereeSummary}` : "Здесь арбитру важно было оценить естественность положения корпуса и момент контакта до того, как вмешивается протокол VAR."} По букве правил линия судейства в этом эпизоде выдержана последовательно.`,
+          "Судейский разбор",
+          { focusFixtureId: dm.id }
+        );
+        if (i === 0) {
+          push(
+            shirok,
+            `Сергей, звучит гладко по методичке, но футболисты на поле такие контакты чувствуют иначе! Если за каждый лёгкий стык звать к монитору, темп игры вообще умрёт.`,
+            "Спор с арбитром",
+            { focusFixtureId: dm.id }
+          );
+          push(
+            refereeExpert,
+            `Роман, как раз протокол VAR и требует вмешиваться только при явной и очевидной ошибке, не подменяя арбитра на поле. Когда критерий единый от первой до девяностой минуты, претензий у команд намного меньше.`,
+            "Ответ арбитра",
+            { focusFixtureId: dm.id }
+          );
+        } else {
+          push(
+            vet,
+            isBubnov
+              ? `Я одно скажу, Сергей: когда игроки сами хамят в центре поля и не держат дисциплину, арбитр обязан жёстко доставать карточки с первых минут, иначе матч превращается в базар!`
+              : `Сергей прав в главном: если судья не теряет нить игры и одинаково трактует борьбу в обе штрафные, ему и игроки доверяют.`,
+            "Оценка судейства",
+            { focusFixtureId: dm.id }
+          );
         }
-        push(spB, dm.cards.length ? `Судейский акцент — ${dm.cards[0]}, решение арбитра прямо повлияло на концовку.` : `Арбитры и VAR отработали последовательно, не ломая темп игры паузами.`, "VAR и судейство", { focusFixtureId: dm.id });
       });
-      push(host, `Все ключевые кадры ${roundTitle} разобраны — смотрим, как они изменили турнирные таблицы!`, "Переход");
     }
 
     if (actIndex === 3) {
-      push(host, `Таблицы и лидеры сезона ${snap.season} после ${roundTitle}. ${top1 ? `В РПЛ лидирует «${top1.name}» (${top1.pts} очк.)` : "В РПЛ плотная гонка"}${top2 ? `, рядом «${top2.name}» (${top2.pts} очк.)` : ""}${top3 ? ` и «${top3.name}» (${top3.pts} очк.)` : ""}.`, "Таблица РПЛ", { focusComp: "rpl" });
-      if (top1 && top2) push(e2, `У «${top1.name}» разница мячей ${top1.gf}:${top1.ga}, у «${top2.name}» — ${top2.gf}:${top2.ga}. Каждое очко сейчас на вес золота.`, "Лидеры");
-      if (bot0 && bot1) push(e1, `Внизу РПЛ кипит борьба между «${bot0.name}» (${bot0.pts} очк.) и «${bot1.name}» (${bot1.pts} очк.).`, "Зона вылета");
-      if (fnl0) push(e3, `В ФНЛ задаёт темп «${fnl0.name}» (${fnl0.pts} очк.)${fnl1 ? `, следом «${fnl1.name}» (${fnl1.pts} очк.)` : ""}.`, "Таблица ФНЛ");
-      if (s0) push(e0, `Среди бомбардиров впереди ${s0.name} («${s0.teamName}», ${s0.goals}+${s0.assists}, ср. оценка ${s0.rating}).`, "Бомбардиры");
-      if (s1) push(e4, `Вплотную идёт ${s1.name} («${s1.teamName}», ${s1.goals}+${s1.assists}), а в тени трудится ${s2?.name || "группа преследователей"}.`, "Снайперы");
-      if (fnlStar) push(e1, `В Первой лиге выделяется ${fnlStar.name} («${fnlStar.teamName}», ${fnlStar.goals}+${fnlStar.assists}).`, "Лидеры ФНЛ");
-      push(host, `Переходим к трансферному рынку и повестке Сборной России.`, "Переход");
+      push(
+        shnyak,
+        `Спасибо Сергею за чёткий судейский разбор — переносим внимание с отдельных свистков на общую таблицу сезона ${snap.season}. ${top1 ? `В РПЛ на первом месте «${top1.name}» (${top1.pts} очк.)` : "В РПЛ гонка уплотнилась"}${top2 ? `, следом «${top2.name}» (${top2.pts} очк.)` : ""}${top3 ? ` и «${top3.name}» (${top3.pts} очк.)` : ""}.`,
+        "Таблицы"
+      );
+      if (top1 && top2) {
+        push(
+          pisar,
+          `Посмотри, Дима, не только на очки, а на баланс забитых и пропущенных: у «${top1.name}» ${top1.gf}:${top1.ga}, у «${top2.name}» ${top2.gf}:${top2.ga}. Сейчас любая серия из двух туров меняет всю верхнюю пятёрку.`,
+          "Гонка лидеров"
+        );
+      }
+      if (bot0 && bot1) {
+        push(
+          vet,
+          isBubnov
+            ? `А внизу между «${bot0.name}» (${bot0.pts} очк.) и «${bot1.name}» (${bot1.pts} очк.) вообще пожар — при такой игре в обороне вылетишь и не заметишь!`
+            : `Да и внизу жарко: «${bot0.name}» и «${bot1.name}» цепляются за каждое очко, там проходных игр сейчас нет вообще.`,
+          "Нижняя часть таблицы"
+        );
+      }
+      if (fnl0) {
+        push(
+          shnyak,
+          `И не забываем про Первую лигу: «${fnl0.name}» держит марку (${fnl0.pts} очк.)${fnl1 ? `, а «${fnl1.name}» (${fnl1.pts} очк.) дышит в спину` : ""}.${s0 ? ` Среди снайперов РПЛ задаёт тон ${s0.name} («${s0.teamName}», ${s0.goals}+${s0.assists}), рядом ${s1 ? `${s1.name} (${s1.goals}+${s1.assists})` : "группа преследователей"}.` : ""}`,
+          "ФНЛ и бомбардиры"
+        );
+      }
+      if (snap.transfers.length || snap.foreignOffers.length) {
+        const tr = snap.transfers[0];
+        const fo = snap.foreignOffers[0];
+        push(
+          shirok,
+          tr
+            ? `И к рынку: переход ${tr.playerName} («${tr.fromName}» → «${tr.toName}», ${tr.typeLabel}) показывает, что клубы берут игроков точечно под конкретные проблемы. ${fo ? `Тем более когда к ${fo.playerName} присматривается даже «${fo.foreignClub}».` : ""}`
+            : `Зарубежные скауты сейчас смотрят выборочно: интерес к ${fo.playerName} из «${fo.foreignClub}» понятен, но в ФНЛ европейские гранды, конечно, не заглядывают.`,
+          "Рынок и сборная"
+        );
+      } else {
+        const ntNext = snap.nationalMainNext[0];
+        push(
+          pisar,
+          ntNext
+            ? `И каждый такой тур работает на штаб сборной России — впереди встреча с командой «${ntNext.opponent}» (${ntNext.date}), и конкуренция за место в заявке только растёт.`
+            : `При этом кандидаты в сборную России и U21 сейчас доказывают всё именно в таких турах — мелочей для тренерского штаба нет.`,
+          "Сборная России"
+        );
+      }
     }
 
     if (actIndex === 4) {
-      push(host, `Пятый блок: свежие трансферы, зарубежный скаутинг и дела Сборной России.`, "Инсайды и сборная");
-      if (snap.transfers.length) {
-        const tr = snap.transfers[0];
-        push(e3, `На рынке обсуждают переход ${tr.playerName} («${tr.fromName}» → «${tr.toName}», ${tr.typeLabel}).`, "Трансферы");
-      } else {
-        push(e3, `Клубы сейчас действуют точечно, подбирая игроков строго под схему главного тренера.`, "Рынок");
-      }
-      if (snap.foreignOffers.length) {
-        const fo = snap.foreignOffers[0];
-        push(e0, `Зарубежные скауты из «${fo.foreignClub}» присматриваются к ${fo.playerName} («${fo.fromTeamName}»).`, "Зарубежный интерес");
-      }
-      push(e1, `По ФНЛ картина трезвая: европейские гранды туда не заходят — возможен лишь редкий интерес от скромных зарубежных клубов.`, "Реалии ФНЛ");
-      const ntNext = snap.nationalMainNext[0];
-      push(host, `По Сборной России: ${ntNext ? `впереди игра против «${ntNext.opponent}» (${ntNext.date}).` : `в расширенном пуле ${snap.nationalMainCount || 30} кандидатов, в U21 — ${snap.nationalU21Count || 24}.`}`, "Сборная России");
-      push(e2, `Каждый удачный тур вроде ${roundTitle} сразу поднимает акции кандидатов перед тренерским штабом сборной.`, "Вызов");
-      push(host, `А теперь смотрим вперёд — к ${snap.upcomingRoundTitle}!`, "Переход");
-    }
-
-    if (actIndex === 5) {
-      push(host, `Шестой блок: превью ближайших игр (${snap.upcomingRoundTitle})!`, "Следующий тур");
-      todayList.slice(0, 4).forEach((fm, idx) => {
-        const sp1 = experts[idx % experts.length];
-        const sp2 = experts[(idx + 2) % experts.length];
-        push(host, `Пара «${fm.homeName}» — «${fm.awayName}» (${fm.compLabel}, ${fm.round}, ${fm.matchDate} ${fm.matchTime})${fm.derby ? " — ГЛАВНОЕ ДЕРБИ!" : ""}.`, "Превью матча", { focusFixtureId: fm.id });
-        push(sp1, `Хозяева постараются навязать давление с первых минут${fm.weather ? ` (погода: ${fm.weather})` : ""}, но гостям важно не потерять структуру при первом пасе.`, "Тактика");
-        push(sp2, `Исход в этой паре могут решить замены после 65-й минуты и стандарты.`, "Детали");
-      });
-      push(host, `Переходим к финалу программы — сценариям и точным прогнозам экспертов!`, "Переход");
-    }
-
-    if (actIndex === 6) {
-      push(host, `Седьмой блок: авторские сценарии и прогнозы счёта на ${snap.upcomingRoundTitle}.`, "Прогнозы");
+      push(
+        cherd,
+        `От таблицы и рынка переходим к тому, что ждёт нас дальше — ${snap.upcomingRoundTitle}. ${todayList[0] ? `Сразу бросается в глаза пара «${todayList[0].homeName}» — «${todayList[0].awayName}»${todayList[0].derby ? " — настоящее дерби!" : "."}` : "Туры идут плотно, времени на раскачку нет."} Давайте к конкретным сценариям и точным прогнозам!`,
+        "Следующий тур"
+      );
       predictions.forEach((pr, idx) => {
         const prof = EXPERT_MAP.get(pr.expertId) || experts[idx % experts.length];
-        const opp = experts[(idx + 2) % experts.length];
-        push(host, `${prof.shortName}, какой сценарий в паре «${pr.homeName}» — «${pr.awayName}»?`, "Сценарий игры", { focusFixtureId: pr.fixtureId, predictionId: pr.id });
-        push(prof, `Мой сценарий — «${pr.scenarioTitle}». ${pr.scenarioText} Ставлю на счёт ${pr.predictedScore}.`, "Прогноз счёта", { focusFixtureId: pr.fixtureId, predictionId: pr.id });
-        push(opp, `Интересная версия ${pr.predictedScore}, посмотрим, как сработает план на первые полчаса!`, "Мнение студии", { predictionId: pr.id });
+        const peer = experts[(idx + 1) % experts.length];
+        push(
+          prof,
+          `По матчу «${pr.homeName}» — «${pr.awayName}» мой сценарий такой — «${pr.scenarioTitle}». ${pr.scenarioText} Мой точный прогноз — ${pr.predictedScore}.`,
+          "Прогноз эксперта",
+          { focusFixtureId: pr.fixtureId, predictionId: pr.id }
+        );
+        push(
+          peer,
+          idx % 2 === 0
+            ? `Смелая заявка на ${pr.predictedScore}, ${prof.shortName}, но учти, что первые полчаса там точно будут очень закрытыми.`
+            : `По рисунку соглашусь: если «${pr.homeName}» не забьёт быстрый мяч, твои ${pr.predictedScore} выглядят вполне рабочим счётом.`,
+          "Реакция студии",
+          { predictionId: pr.id }
+        );
       });
-      push(host, `Спасибо команде студии за глубокий разбор ${roundTitle}! Зрители «ТВ» — до встречи в следующем эфире!`, "Закрытие");
+      push(
+        cherd,
+        `Прогнозы зафиксированы — проверим их уже в следующем выпуске «ТВ» после того, как отгремит ${snap.upcomingRoundTitle}. Спасибо за живой разговор!`,
+        "Финал выпуска"
+      );
     }
 
     return out;
@@ -1732,86 +1835,14 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
   ): MatchTvEpisode {
     const actsCopy = rawActsLines.map((arr) => [...(arr || [])]);
     const validCastIds = new Set(cast.map((c) => c.id));
-    const countReplicas = () => actsCopy.reduce((s, a) => s + a.length, 0);
     const roundTitle = snap.focusedRound?.displayTitle || "сыгранного тура";
-
-    const extraPool = (actIdx: number, iter: number) => {
-      const top1 = snap.rplLeaders[0]?.name || "лидера РПЛ";
-      const m0 = snap.doneMatches[iter % Math.max(1, snap.doneMatches.length)];
-      const u0 = snap.todayMatches[iter % Math.max(1, snap.todayMatches.length)] || snap.upcomingMatches[0];
-      const sc0 = snap.topScorers[0]?.name || "главного бомбардира";
-      const exA = experts[iter % experts.length];
-      const exB = experts[(iter + 1) % experts.length];
-
-      const bank: Record<number, Array<{ speakerId: string; text: string; topicTag: string }>> = {
-        0: [
-          { speakerId: exA.id, text: `Формат разбора целого тура (${roundTitle}) даёт честную картину силы клубов на дистанции.`, topicTag: "Формат" },
-          { speakerId: exB.id, text: `И зрителям интересно сверить прошлые прогнозы с реальным счётом на табло без всяких скидок.`, topicTag: "Проверка" },
-        ],
-        1: [
-          { speakerId: exA.id, text: m0 ? `В паре «${m0.homeName}» — «${m0.awayName}» (${m0.hg}:${m0.ag}) особенно бросилась в глаза смелость прессинга после потери мяча.` : `В этом туре команды заметно добавили в интенсивности прессинга.`, topicTag: "Разбор тура" },
-          { speakerId: exB.id, text: `Именно на таких деталях в ${roundTitle} и строится разница между претендентами и середняками.`, topicTag: "Итоги тура" },
-        ],
-        2: [
-          { speakerId: exA.id, text: `Если пересмотреть ключевые эпизоды ${roundTitle} на паузе, в половине голов решала реакция на подборе у штрафной.`, topicTag: "Моменты тура" },
-          { speakerId: exB.id, text: `А вратари в этом туре несколько раз спасали команды буквально с ленточки ворот.`, topicTag: "Сейвы" },
-        ],
-        3: [
-          { speakerId: exA.id, text: `Плотность таблицы после ${roundTitle} остаётся такой, что две победы подряд меняют задачи клуба на месяц вперёд.`, topicTag: "Таблица" },
-          { speakerId: exB.id, text: `И у ${sc0} сейчас идеальная реализация моментов в завершающей фазе атак.`, topicTag: "Бомбардиры" },
-        ],
-        4: [
-          { speakerId: exA.id, text: `Селекция сейчас всё точнее: клубы берут игроков под конкретную роль, а не просто ради громкого имени.`, topicTag: "Трансферы" },
-          { speakerId: exB.id, text: `В сборной России и U21 конкуренция растёт буквально после каждого сыгранного тура.`, topicTag: "Сборная" },
-        ],
-        5: [
-          { speakerId: exA.id, text: u0 ? `В предстоящем матче «${u0.homeName}» — «${u0.awayName}» ключевыми будут первые 20 минут и борьба за подборы.` : `Перед ${snap.upcomingRoundTitle} важно оценить восстановление лидеров.`, topicTag: "Следующий тур" },
-          { speakerId: exB.id, text: `А замены во втором тайме могут полностью перевернуть темп игры.`, topicTag: "Тактика" },
-        ],
-        6: [
-          { speakerId: exA.id, text: `Все прогнозы на ${snap.upcomingRoundTitle} сделаны по игровой форме, а не наугад — проверим их уже в следующем выпуске!`, topicTag: "Прогнозы" },
-          { speakerId: exB.id, text: `Ждём яркого футбола, честной борьбы и громких сюжетов для следующей программы.`, topicTag: "Итоги" },
-        ],
-      };
-      const arr = bank[actIdx] || [];
-      return arr[iter % Math.max(1, arr.length)];
-    };
-
-    // Если ИИ сгенерировал достаточно реплик, не добавляем синтетических вставок вообще
-    let guard = 0;
-    while (countReplicas() < TARGET_MIN_REPLICAS && guard < 60) {
-      const aIdx = guard % 7;
-      const cand = extraPool(aIdx, Math.floor(guard / 7));
-      if (cand && !actsCopy[aIdx].some((x) => x.text === cand.text)) {
-        const pos = Math.max(1, actsCopy[aIdx].length - 1);
-        actsCopy[aIdx].splice(pos, 0, { ...cand });
-      } else {
-        const exA = experts[guard % experts.length];
-        const m0 = snap.doneMatches[guard % Math.max(1, snap.doneMatches.length)];
-        const synth = m0
-          ? `Ещё раз отмечу в ${roundTitle} игру «${m0.homeName}» — «${m0.awayName}» (${m0.hg}:${m0.ag}): дисциплина при возвращении назад стала определяющей.`
-          : `Детали в единоборствах и концовках таймов в этом туре решали судьбу очков.`;
-        const pos = Math.max(1, actsCopy[aIdx].length - 1);
-        actsCopy[aIdx].splice(pos, 0, { speakerId: exA.id, text: synth, topicTag: "Дискуссия" });
-      }
-      guard++;
-    }
-
-    while (countReplicas() > TARGET_MAX_REPLICAS) {
-      let longestIdx = 0;
-      for (let i = 1; i < actsCopy.length; i++) {
-        if (actsCopy[i].length > actsCopy[longestIdx].length) longestIdx = i;
-      }
-      if (actsCopy[longestIdx].length <= 12) break;
-      actsCopy[longestIdx].splice(actsCopy[longestIdx].length - 2, 1);
-    }
 
     const flatLines: MatchTvShowLine[] = [];
     const actsMeta: MatchTvShowAct[] = [];
     let cursorSec = 0;
     let lineIdx = 0;
 
-    for (let aIdx = 0; aIdx < 7; aIdx++) {
+    for (let aIdx = 0; aIdx < ACT_DEFS.length; aIdx++) {
       const aDef = ACT_DEFS[aIdx];
       const actStart = cursorSec;
       const arr = actsCopy[aIdx] || [];
@@ -1853,26 +1884,6 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
         endSec: cursorSec,
         replicaCount: arr.length,
       });
-    }
-
-    if (cursorSec < TARGET_MIN_SEC) {
-      const scale = TARGET_MIN_SEC / Math.max(1, cursorSec);
-      let c = 0;
-      for (const ln of flatLines) {
-        const newDur = Math.max(5, Math.min(30, Math.round(ln.durationSec * scale)));
-        ln.durationSec = newDur;
-        ln.startSec = c;
-        ln.endSec = c + newDur;
-        c += newDur;
-      }
-      cursorSec = c;
-      for (const act of actsMeta) {
-        const actLines = flatLines.filter((x) => x.actIndex === act.actIndex);
-        if (actLines.length) {
-          act.startSec = actLines[0].startSec;
-          act.endSec = actLines[actLines.length - 1].endSec;
-        }
-      }
     }
 
     // Хайлайты для афиши — строго БЕЗ спойлеров счёта!
@@ -1988,7 +1999,8 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
 
   function buildActPromptSpec(
     actIndex: number,
-    host: MatchTvExpertProfile,
+    experts: MatchTvExpertProfile[],
+    refereeExpert: MatchTvExpertProfile,
     snap: ReturnType<typeof collectStudioSnapshot>,
     predictions: MatchTvExpertPrediction[],
     settledPrev: MatchTvEpisode["settledPrevSummary"],
@@ -2018,30 +2030,28 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
           round: m.round,
           derby: m.derby,
           scorers: m.scorers,
+          keyMoments: m.keyMoments.slice(0, 4),
           turningPoint: m.turningPoint,
           motm: m.motm,
           coachNote: m.coachNote,
-        })),
-        otherRecentMatches: snap.otherRecentMatches.slice(0, 2).map((m) => ({
-          pair: `${m.homeName} — ${m.awayName}`,
-          score: `${m.hg}:${m.ag}`,
-          comp: m.compLabel,
-          round: m.round,
         })),
       };
     } else if (actIndex === 2) {
       contextObj = {
         focusedTour: roundTitle,
-        momentsToBreakDown: snap.doneMatches.map((m) => ({
+        refereeExpertId: refereeExpert.id,
+        refereeExpertName: refereeExpert.name,
+        officiatingCases: snap.doneMatches.map((m) => ({
           fixtureId: m.id,
           pair: `${m.homeName} — ${m.awayName}`,
           score: `${m.hg}:${m.ag}`,
-          turningPoint: m.turningPoint,
-          keyMoments: m.keyMoments,
+          refereeName: m.refereeName || "главный арбитр встречи",
+          varReferee: m.varReferee || "",
+          refereeRating: m.refereeRating,
+          refereeSummary: m.refereeSummary,
           cards: m.cards,
-          savesCount: m.savesCount,
-          motm: m.motm,
-          motmRating: m.motmRating,
+          varEpisodes: m.varEpisodes,
+          turningPoint: m.turningPoint,
         })),
       };
     } else if (actIndex === 3) {
@@ -2052,19 +2062,17 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
         fnlTop: snap.fnlLeaders,
         topScorers: snap.topScorers,
         fnlStars: snap.topFnlStars,
-      };
-    } else if (actIndex === 4) {
-      contextObj = {
         transfers: snap.transfers,
         foreignOffers: snap.foreignOffers,
         nationalMainNext: snap.nationalMainNext,
         nationalU21Next: snap.nationalU21Next,
         ruleNote: "В ФНЛ зарубежные топ-клубы не заходят — только редкие скромные клубы и слабые лиги.",
       };
-    } else if (actIndex === 5) {
+    } else {
       contextObj = {
+        focusedTour: roundTitle,
         upcomingTour: snap.upcomingRoundTitle,
-        todayFixtures: (snap.todayMatches.length ? snap.todayMatches : snap.upcomingMatches).slice(0, 8).map((m) => ({
+        todayFixtures: (snap.todayMatches.length ? snap.todayMatches : snap.upcomingMatches).slice(0, 6).map((m) => ({
           fixtureId: m.id,
           pair: `${m.homeName} — ${m.awayName}`,
           comp: m.compLabel,
@@ -2074,11 +2082,6 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
           derby: m.derby,
           weather: m.weather,
         })),
-      };
-    } else {
-      contextObj = {
-        focusedTour: roundTitle,
-        upcomingTour: snap.upcomingRoundTitle,
         expertScoreForecasts: predictions.map((p) => ({
           id: p.id,
           expertId: p.expertId,
@@ -2092,56 +2095,67 @@ ${poolFx.map((f) => `- fixtureId: "${f.id}", пара: "${f.homeName} — ${f.aw
       };
     }
 
+    const panelNames = experts.map((e) => e.shortName).join(", ");
     const tourInstruction =
-      actIndex === 1
-        ? `Обязательно разбери КАЖДЫЙ сыгранный матч из playedRoundMatches конкретного тура «${roundTitle}» (все пары, счёта и сюжеты), указывая focusFixtureId.`
-        : actIndex === 2
-          ? `Разбери конкретные голевые моменты, спасения вратарей, карточки и VAR по разным матчам тура «${roundTitle}» из momentsToBreakDown.`
-          : actIndex === 6
-            ? `Обязательно обсуди КАЖДЫЙ прогноз из expertScoreForecasts (сценарий игры и предполагаемый точный счёт без коэффициентов и денег) с указанием predictionId, и заверши эфир (${host.id}).`
-            : `Ведущий (${host.id}) ведёт тему, эксперты спорят и опираются на конкретные факты из данных.`;
+      actIndex === 0
+        ? `Живое вступление: все участники (${panelNames}) сразу включаются в разговор о туре «${roundTitle}», без казённого представления по списку, и разбирают прошлые прогнозы (если есть), плавно переходя к первому матчу тура.`
+        : actIndex === 1
+          ? `Разбери ПОСЛЕДОВАТЕЛЬНО, матч за матчем, каждую игру из playedRoundMatches конкретного тура «${roundTitle}» (указывай focusFixtureId). Не перескакивай на следующий матч, пока эксперты не обменялись 2–3 связанными репликами по текущему; в конце блока сделай плавный мостик к спорным судейским моментам и включению Сергея Лапочкина.`
+          : actIndex === 2
+            ? `Включение эксперта по судейству Сергея Лапочкина (speakerId: "${refereeExpert.id}"). Участники студии обращаются к нему по конкретным карточкам, пенальти, VAR и судейским оценкам из officiatingCases, спорят с ним (особенно Широков и Ловчев/Бубнов), а Лапочкин спокойно и профессионально объясняет решения. Заверши переходом к тому, как эти результаты отразились на таблице.`
+            : actIndex === 3
+              ? `Сначала обсуди таблицы РПЛ/ФНЛ и бомбардиров, затем естественно перекинь разговор на трансферы, зарубежный интерес и Сборную России — чтобы темы перетекали одна в другую без скачков.`
+              : `Плавный переход к предстоящим матчам (${snap.upcomingRoundTitle}) и обсуждение каждого прогноза из expertScoreForecasts (указывай predictionId и focusFixtureId): автор прогноза разворачивает сценарий и точный счёт, коллеги живо реагируют, без упоминания ставок, коэффициентов и денег.`;
 
     return { aDef, contextObj, tourInstruction };
   }
 
   async function generateActWithAi(
     actIndex: number,
-    host: MatchTvExpertProfile,
     experts: MatchTvExpertProfile[],
+    refereeExpert: MatchTvExpertProfile,
     snap: ReturnType<typeof collectStudioSnapshot>,
     predictions: MatchTvExpertPrediction[],
     settledPrev: MatchTvEpisode["settledPrevSummary"],
     theme: MatchTvThemeSpec,
-    slotMeta: EpisodeSlotMeta
+    slotMeta: EpisodeSlotMeta,
+    priorTailLines: Array<{ speakerName: string; text: string }> = []
   ): Promise<any[]> {
-    const { aDef, contextObj, tourInstruction } = buildActPromptSpec(actIndex, host, snap, predictions, settledPrev, theme);
-    const castProfiles = [host, ...experts]
-      .map((p) => `- ${p.id} (${p.name}, ${p.badge}): ${p.specialty}. Характер прогнозов: ${p.forecastStyle}`)
+    const allCast = [...experts, refereeExpert];
+    const { aDef, contextObj, tourInstruction } = buildActPromptSpec(actIndex, experts, refereeExpert, snap, predictions, settledPrev, theme);
+    const castProfiles = allCast
+      .map((p) => `- ${p.id} (${p.name}): ${p.specialty}. Манера речи и характер: ${p.speechStyle}`)
       .join("\n");
 
-    const sys = `Ты — сценарист аналитической футбольной программы «${slotMeta.showBrand}» на российском телеканале «ТВ».
-Пиши живым разговорным русским языком, как настоящие российские футбольные эксперты в телестудии: глубокий тактический разбор, споры по именам, конкретные минуты и факты, уважение к переданным данным.
-Реплики не обязаны укладываться в одно короткое предложение — эксперты могут говорить развёрнуто (2–5 предложений с аргументами и деталями), естественно чередуя обстоятельные выступления с более короткими репликами и ремарками.
-СТРОГО ЗАПРЕЩЕНО упоминать букмекерские коэффициенты, деньги, суммы ставок в рублях или кэфы — речь только о футболе, сценариях развития игры и предположениях точного счёта! Отвечай строго в JSON.`;
+    const continuityNote = priorTailLines.length
+      ? `\nПРЕДЫДУЩИЕ РЕПЛИКИ ПЕРЕД ЭТИМ БЛОКОМ (продолжай разговор плавно отсюда, без перескока):\n${priorTailLines.map((x) => `${x.speakerName}: «${x.text}»`).join("\n")}\n`
+      : "";
 
-    const prompt = `Напиши сценарий Блока ${actIndex + 1}/7: «${aDef.title}» (${aDef.subtitle}).
-Участники в студии (используй ТОЛЬКО их speakerId):
+    const sys = `Ты — сценарист аналитической футбольной программы «${slotMeta.showBrand}» на канале «ТВ».
+У экспертов НЕТ искусственных «ролей ведущего и гостей»: все участники студии (${experts.map((e) => e.shortName).join(", ")}) на равных ведут живую футбольную дискуссию, спорят, перебивают друг друга по делу и опираются на факты, а Сергей Лапочкин подключается как судейский эксперт (бывший арбитр ФИФА) по спорным эпизодам.
+ГЛАВНЫЕ ПРАВИЛА СТИЛЯ И СВЯЗНОСТИ:
+1) Диалог обязан быть ПОСЛЕДОВАТЕЛЬНЫМ И ЖИВЫМ, БЕЗ ПЕРЕСКОКОВ: каждая реплика напрямую откликается на слова предыдущего говорящего (обращение по имени, спор с конкретным тезисом, уточнение, логический мостик к следующей теме).
+2) У каждого участника ярко выраженный личный стиль речи, словарный запас и темперамент.
+3) Реплики могут быть разными по длине: от короткой живой реакции (1–2 предложения) до развёрнутой мысли на 3–5 предложений — главное, чтобы читалось с удовольствием как настоящая беседа в студии.
+4) НИКОГДА не упоминай количество реплик, минуты эфира, хронометраж, «Матч ТВ» или букмекерские коэффициенты и деньги. Отвечай строго в JSON.`;
+
+    const prompt = `Напиши раздел ${actIndex + 1}/${ACT_DEFS.length}: «${aDef.title}» (${aDef.subtitle}).
+Участники студии (используй ТОЛЬКО их speakerId):
 ${castProfiles}
-
-Данные реального тура и сезона:
+${continuityNote}
+Факты и данные для обсуждения:
 ${JSON.stringify(contextObj)}
 
-Требования:
-- Верни JSON-объект { "lines": [ { "speakerId": "...", "text": "...", "topicTag": "...", "focusFixtureId": "...", "predictionId": "..." } ] }.
-- Напиши полноценный, содержательный и живой студийный диалог по теме блока (реплики могут быть длиннее одного предложения — от живых коротких реакций до развёрнутых аналитических мыслей в несколько предложений).
-- ${tourInstruction}`;
+Задача раздела:
+- ${tourInstruction}
+- Верни JSON-объект { "lines": [ { "speakerId": "...", "text": "...", "topicTag": "...", "focusFixtureId": "...", "predictionId": "..." } ] }.`;
 
-    const validIds = new Set([host.id, ...experts.map((e) => e.id)]);
+    const validIds = new Set(allCast.map((e) => e.id));
     const mapLines = (lines: any[]) =>
       lines
-        .filter((l: any) => l && typeof l.text === "string" && l.text.trim().length > 8)
+        .filter((l: any) => l && typeof l.text === "string" && l.text.trim().length > 10)
         .map((l: any, idx: number) => ({
-          speakerId: validIds.has(String(l.speakerId)) ? String(l.speakerId) : idx === 0 ? host.id : experts[idx % experts.length].id,
+          speakerId: validIds.has(String(l.speakerId)) ? String(l.speakerId) : experts[idx % experts.length].id,
           text: String(l.text).trim(),
           topicTag: String(l.topicTag || aDef.title).slice(0, 60),
           focusFixtureId: l.focusFixtureId ? String(l.focusFixtureId) : undefined,
@@ -2151,17 +2165,17 @@ ${JSON.stringify(contextObj)}
     const parsed = await callMatchTvAi(sys, prompt, {
       json: true,
       task: `matchtv_show_act_${actIndex + 1}`,
-      max: 6500,
+      max: 7500,
     });
     const rawLines = Array.isArray(parsed?.lines) ? parsed.lines : Array.isArray(parsed) ? parsed : [];
     const mapped = mapLines(rawLines);
-    if (mapped.length >= 10) return mapped;
+    if (mapped.length >= 4) return mapped;
 
-    const retryPrompt = `${prompt}\n\nВНИМАНИЕ: в прошлый раз блок получился слишком коротким. Обязательно раскрой тему блока подробнее и верни развёрнутый диалог экспертов в массиве lines.`;
+    const retryPrompt = `${prompt}\n\nВНИМАНИЕ: раскрой тему подробнее и верни последовательный живой диалог экспертов в массиве lines.`;
     const parsedRetry = await callMatchTvAi(sys, retryPrompt, {
       json: true,
       task: `matchtv_show_act_${actIndex + 1}_retry`,
-      max: 6500,
+      max: 7500,
     });
     const retryLines = mapLines(Array.isArray(parsedRetry?.lines) ? parsedRetry.lines : Array.isArray(parsedRetry) ? parsedRetry : []);
     return retryLines.length >= mapped.length ? retryLines : mapped;
@@ -2169,62 +2183,68 @@ ${JSON.stringify(contextObj)}
 
   async function generateActsBatchWithAi(
     actIndices: number[],
-    host: MatchTvExpertProfile,
     experts: MatchTvExpertProfile[],
+    refereeExpert: MatchTvExpertProfile,
     snap: ReturnType<typeof collectStudioSnapshot>,
     predictions: MatchTvExpertPrediction[],
     settledPrev: MatchTvEpisode["settledPrevSummary"],
     theme: MatchTvThemeSpec,
-    slotMeta: EpisodeSlotMeta
+    slotMeta: EpisodeSlotMeta,
+    priorTailLines: Array<{ speakerName: string; text: string }> = []
   ): Promise<Record<number, any[]>> {
     if (actIndices.length === 1) {
       const idx = actIndices[0];
-      return { [idx]: await generateActWithAi(idx, host, experts, snap, predictions, settledPrev, theme, slotMeta) };
+      return { [idx]: await generateActWithAi(idx, experts, refereeExpert, snap, predictions, settledPrev, theme, slotMeta, priorTailLines) };
     }
 
-    const castProfiles = [host, ...experts]
-      .map((p) => `- ${p.id} (${p.name}, ${p.badge}): ${p.specialty}. Характер прогнозов: ${p.forecastStyle}`)
+    const allCast = [...experts, refereeExpert];
+    const castProfiles = allCast
+      .map((p) => `- ${p.id} (${p.name}): ${p.specialty}. Манера речи и характер: ${p.speechStyle}`)
       .join("\n");
 
     const specs = actIndices.map((idx) => ({
       idx,
       key: `act_${idx + 1}`,
-      ...buildActPromptSpec(idx, host, snap, predictions, settledPrev, theme),
+      ...buildActPromptSpec(idx, experts, refereeExpert, snap, predictions, settledPrev, theme),
     }));
 
-    const sys = `Ты — сценарист аналитической футбольной программы «${slotMeta.showBrand}» на российском телеканале «ТВ».
-Пиши живым разговорным русским языком, как настоящие российские футбольные эксперты в телестудии: глубокий тактический разбор, споры по именам, конкретные минуты и факты, уважение к переданным данным.
-Реплики не обязаны укладываться в одно короткое предложение — эксперты могут говорить развёрнуто (2–5 предложений с аргументами и деталями), естественно чередуя обстоятельные выступления с более короткими репликами и ремарками.
-СТРОГО ЗАПРЕЩЕНО упоминать букмекерские коэффициенты, деньги, суммы ставок в рублях или кэфы — речь только о футболе, сценариях развития игры и предположениях точного счёта! Отвечай строго в JSON.`;
+    const continuityNote = priorTailLines.length
+      ? `\nКОНТЕКСТ ПЕРЕХОДА (последние реплики перед разделом act_${actIndices[0] + 1} — подхвати мысль без обрыва):\n${priorTailLines.map((x) => `${x.speakerName}: «${x.text}»`).join("\n")}\n`
+      : "";
 
-    const prompt = `Напиши сценарий сразу для двух блоков программы в одном JSON-ответе.
-Участники в студии (используй ТОЛЬКО их speakerId):
+    const sys = `Ты — сценарист аналитической футбольной программы «${slotMeta.showBrand}» на канале «ТВ».
+У экспертов НЕТ искусственных «ролей ведущего и гостей»: все участники студии (${experts.map((e) => e.shortName).join(", ")}) на равных ведут живую футбольную дискуссию, спорят и опираются на конкретные факты, а Сергей Лапочкин (бывший арбитр ФИФА) подключается для судейского разбора спорных моментов.
+КЛЮЧЕВЫЕ ТРЕБОВАНИЯ:
+1) Последовательное, связное общение БЕЗ ПЕРЕСКОКОВ: каждый следующий говорящий реагирует именно на предыдущую реплику (по имени, с аргументом или возражением), а переход между матчами и разделами всегда оформлен живой связкой.
+2) Характерная речь каждого участника (эмоции Черданцева, наблюдательность и детали Шнякина, тренерская логика Писарева, сарказм и прямота Широкова, душевный нерв Ловчева или ТТД-напор Бубнова, спокойная арбитражная точность Лапочкина).
+3) Разнообразная естественная длина реплик — от коротких острых реакций до содержательных абзацев (2–5 предложений).
+4) Запрещено упоминать «Матч ТВ», подсчёт реплик, время/длительность эфира, коэффициенты и ставки. Отвечай строго в JSON.`;
+
+    const prompt = `Напиши последовательный студийный диалог сразу для разделов ${actIndices.map((i) => i + 1).join(", ")} (из ${ACT_DEFS.length}) в одном JSON-ответе так, чтобы один раздел плавно перетекал в следующий.
+Участники студии (используй ТОЛЬКО их speakerId):
 ${castProfiles}
-
+${continuityNote}
 ${specs
   .map(
-    (s) => `=== БЛОК "${s.key}" (${s.idx + 1}/7): «${s.aDef.title}» ===
-Задача блока: ${s.aDef.subtitle}
-Особое требование: ${s.tourInstruction}
-Данные блока:
+    (s) => `=== РАЗДЕЛ "${s.key}" (${s.idx + 1}/${ACT_DEFS.length}): «${s.aDef.title}» ===
+Задача: ${s.tourInstruction}
+Данные:
 ${JSON.stringify(s.contextObj)}`
   )
   .join("\n\n")}
 
-Требования к формату ответа:
-- Верни строго JSON-объект вида:
+Формат ответа (строго JSON):
 {
   ${specs.map((s) => `"${s.key}": [ { "speakerId": "...", "text": "...", "topicTag": "...", "focusFixtureId": "...", "predictionId": "..." } ]`).join(",\n  ")}
-}
-- В КАЖДОМ массиве (${specs.map((s) => s.key).join(" и ")}) должен быть полноценный, живой студийный диалог со спорами экспертов по именам (реплики могут быть длиннее одного предложения — от коротких реакций до развёрнутых аналитических выступлений в несколько предложений).`;
+}`;
 
-    const validIds = new Set([host.id, ...experts.map((e) => e.id)]);
+    const validIds = new Set(allCast.map((e) => e.id));
     const mapLines = (actIdx: number, lines: any[]) => {
       const title = ACT_DEFS[actIdx].title;
       return (Array.isArray(lines) ? lines : [])
-        .filter((l: any) => l && typeof l.text === "string" && l.text.trim().length > 8)
+        .filter((l: any) => l && typeof l.text === "string" && l.text.trim().length > 10)
         .map((l: any, i: number) => ({
-          speakerId: validIds.has(String(l.speakerId)) ? String(l.speakerId) : i === 0 ? host.id : experts[i % experts.length].id,
+          speakerId: validIds.has(String(l.speakerId)) ? String(l.speakerId) : experts[i % experts.length].id,
           text: String(l.text).trim(),
           topicTag: String(l.topicTag || title).slice(0, 60),
           focusFixtureId: l.focusFixtureId ? String(l.focusFixtureId) : undefined,
@@ -2235,17 +2255,22 @@ ${JSON.stringify(s.contextObj)}`
     const parsed = await callMatchTvAi(sys, prompt, {
       json: true,
       task: `matchtv_show_acts_${actIndices.map((x) => x + 1).join("_")}`,
-      max: 11000,
+      max: 14000,
     });
 
     const result: Record<number, any[]> = {};
+    let rollingTail = [...priorTailLines];
     for (const s of specs) {
       const candidate = parsed?.[s.key] || parsed?.[String(s.idx)] || parsed?.[String(s.idx + 1)];
       let mapped = mapLines(s.idx, candidate);
-      if (mapped.length < 10) {
-        mapped = await generateActWithAi(s.idx, host, experts, snap, predictions, settledPrev, theme, slotMeta);
+      if (mapped.length < 4) {
+        mapped = await generateActWithAi(s.idx, experts, refereeExpert, snap, predictions, settledPrev, theme, slotMeta, rollingTail);
       }
       result[s.idx] = mapped;
+      rollingTail = mapped.slice(-3).map((ln) => ({
+        speakerName: EXPERT_MAP.get(ln.speakerId)?.name || ln.speakerId,
+        text: ln.text,
+      }));
     }
     return result;
   }
@@ -2268,7 +2293,6 @@ ${JSON.stringify(s.contextObj)}`
     const bgArtworkUri = loadPosterArtworkDataUri(th.id, episode.slotType);
     const brandUpper = (episode.showBrand || (episode.slotType === "daytime" ? "ДНЕВНОЙ РАЗБОР" : "НОЧНОЙ РАЗБОР")).toUpperCase();
 
-    // Загружаем реальные эмблемы и клубные цвета для матчей афиши
     const pairVisuals = await Promise.all(
       matchPairs.map(async (m) => {
         const homeLogo = ctx.resolveTeamLogoUri ? await ctx.resolveTeamLogoUri(m.homeId || m.homeName).catch(() => undefined) : undefined;
@@ -2279,10 +2303,9 @@ ${JSON.stringify(s.contextObj)}`
       })
     );
 
-    // 6 выразительных карточек состава студии с цветной верхней полосой и свечением аватара
-    const castChips = episode.cast.map((c, idx) => {
+    const castChips = episode.cast.slice(0, 6).map((c, idx) => {
       const x = 60 + idx * 182;
-      const roleShort = c.isHost ? "Ведущий" : c.badge;
+      const roleShort = c.badge;
       return `
         <g>
           <rect x="${x}" y="256" width="172" height="52" rx="10" fill="rgba(8,13,26,0.84)" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
@@ -2418,7 +2441,7 @@ ${JSON.stringify(s.contextObj)}`
 
   <!-- Правая секция: стеклянная карточка программы -->
   <rect x="610" y="330" width="532" height="244" rx="12" fill="rgba(6,10,22,0.80)" stroke="${th.accentPrimary}" stroke-opacity="0.45" stroke-width="1.3"/>
-  <text x="626" y="355" fill="#ffffff" font-size="13.5" font-weight="800" font-family="Liberation Sans">В ПРОГРАММЕ ВЫПУСКА · 7 БЛОКОВ</text>
+  <text x="626" y="355" fill="#ffffff" font-size="13.5" font-weight="800" font-family="Liberation Sans">В ПРОГРАММЕ ВЫПУСКА · ${episode.acts.length || 5} РАЗДЕЛОВ</text>
   ${agendaRows}
 
   <!-- Нижний эфирный баннер -->
@@ -2460,18 +2483,19 @@ ${JSON.stringify(s.contextObj)}`
     }
     const siteUrl = String(ctx.getDb()?.settings?.siteUrl || "").trim().replace(/\/+$/, "");
     if (siteUrl) {
-      lines.push("", `📺 Прямая студия: ${ctx.esc(siteUrl)}/#/tv`);
+      lines.push("", `📺 Студия «ТВ»: ${ctx.esc(siteUrl)}/#/tv`);
     }
     return lines.join("\n").trim();
   }
 
   function buildActTelegramHtml(episode: MatchTvEpisode, actIndex: number): string {
     const act = episode.acts[actIndex];
+    const totalActs = episode.acts.length || ACT_DEFS.length;
     const lines = episode.lines.filter((l) => l.actIndex === actIndex);
     const brandUpper = (episode.showBrand || (episode.slotType === "daytime" ? "Дневной разбор" : "Ночной разбор")).toUpperCase();
     const out: string[] = [
       `📺 <b>ТВ · «${ctx.esc(brandUpper)}» (Выпуск №${episode.episodeNumber})</b>`,
-      `🎬 <b>Блок ${actIndex + 1}/7: ${ctx.esc(act?.title || "")}</b>`,
+      `🎬 <b>Раздел ${actIndex + 1}/${totalActs}: ${ctx.esc(act?.title || "")}</b>`,
       "",
     ];
     const step = lines.length > 12 ? 2 : 1;
@@ -2479,7 +2503,7 @@ ${JSON.stringify(s.contextObj)}`
       const ln = lines[i];
       out.push(`🎙 <b>${ctx.esc(ln.speakerName)}:</b> «${ctx.esc(ln.text)}»`);
     }
-    if (actIndex === 6 && episode.predictions.length) {
+    if (actIndex === totalActs - 1 && episode.predictions.length) {
       out.push("", `🔮 <b>Предположения и прогнозы счёта на тур:</b>`);
       for (const p of episode.predictions) {
         out.push(`• <b>${ctx.esc(p.expertName)}:</b> ${ctx.esc(p.homeName)} — ${ctx.esc(p.awayName)} → <b>${ctx.esc(p.predictedScore)}</b> (${ctx.esc(p.scenarioTitle)})`);
@@ -2487,7 +2511,7 @@ ${JSON.stringify(s.contextObj)}`
     }
     const siteUrl = String(ctx.getDb()?.settings?.siteUrl || "").trim().replace(/\/+$/, "");
     if (siteUrl) {
-      out.push("", `🔴 Полная стенограмма эфира: ${ctx.esc(siteUrl)}/#/tv`);
+      out.push("", `🔴 Полная стенограмма выпуска: ${ctx.esc(siteUrl)}/#/tv`);
     }
     return out.join("\n").trim();
   }
@@ -2590,7 +2614,7 @@ ${JSON.stringify(s.contextObj)}`
       const snap = collectStudioSnapshot(dateStr, opts?.roundKey, excludeKeys);
       const episodeNumber = (store.episodes[0]?.episodeNumber || 0) + 1;
       const episodeId = `mtv_${dateStr.replace(/-/g, "")}_${episodeNumber}`;
-      const { host, experts, cast } = buildDailyPanelCast(dateStr + `::${slotType}` + (opts?.roundKey ? `::${opts.roundKey}` : "") + (opts?.force ? `::${Date.now()}` : ""));
+      const { host, experts, refereeExpert, cast } = buildDailyPanelCast();
       const baseThemeSpec = pickPaletteAndFallbackTheme(dateStr, episodeNumber, snap, slotMeta);
 
       const wantAi = opts?.useAi !== false;
@@ -2621,29 +2645,37 @@ ${JSON.stringify(s.contextObj)}`
             themeSpec = blueprint.themeSpec;
             predictions = blueprint.predictions;
 
-            const batches = [[0, 1], [2, 3], [4, 5], [6]];
+            const batches = [[0, 1, 2], [3, 4]];
+            let priorTailLines: Array<{ speakerName: string; text: string }> = [];
             for (const batch of batches) {
               const batchRes = await generateActsBatchWithAi(
                 batch,
-                host,
                 experts,
+                refereeExpert,
                 snap,
                 predictions,
                 settledPrevSummary,
                 themeSpec.theme,
-                slotMeta
+                slotMeta,
+                priorTailLines
               );
               for (const aIdx of batch) {
                 const aiRes = batchRes[aIdx];
-                if (aiRes && aiRes.length >= 8) {
+                if (aiRes && aiRes.length >= 4) {
                   actsRawLines[aIdx] = aiRes;
                   aiActsCount++;
                 } else if (opts?.requireAi) {
-                  throw new Error(`ИИ вернул слишком короткий сценарий для блока ${aIdx + 1}/7`);
+                  throw new Error(`ИИ вернул слишком короткий сценарий для раздела ${aIdx + 1}/${ACT_DEFS.length}`);
                 } else {
-                  actsRawLines[aIdx] = buildDeterministicActLines(aIdx, host, experts, snap, predictions, settledPrevSummary, themeSpec.theme, slotMeta);
+                  actsRawLines[aIdx] = buildDeterministicActLines(aIdx, experts, refereeExpert, snap, predictions, settledPrevSummary, themeSpec.theme, slotMeta);
                 }
               }
+              const lastActIdx = batch[batch.length - 1];
+              const lastArr = actsRawLines[lastActIdx] || [];
+              priorTailLines = lastArr.slice(-4).map((ln) => ({
+                speakerName: EXPERT_MAP.get(ln.speakerId)?.name || ln.speakerId,
+                text: ln.text,
+              }));
             }
           });
         } catch (err: any) {
@@ -2653,23 +2685,23 @@ ${JSON.stringify(s.contextObj)}`
           if (!predictions.length) {
             predictions = buildDeterministicPredictions(episodeId, dateStr, experts, snap);
           }
-          for (let aIdx = 0; aIdx < 7; aIdx++) {
+          for (let aIdx = 0; aIdx < ACT_DEFS.length; aIdx++) {
             if (!actsRawLines[aIdx] || !actsRawLines[aIdx].length) {
-              actsRawLines[aIdx] = buildDeterministicActLines(aIdx, host, experts, snap, predictions, settledPrevSummary, themeSpec.theme, slotMeta);
+              actsRawLines[aIdx] = buildDeterministicActLines(aIdx, experts, refereeExpert, snap, predictions, settledPrevSummary, themeSpec.theme, slotMeta);
             }
           }
         }
       } else {
         predictions = buildDeterministicPredictions(episodeId, dateStr, experts, snap);
-        for (let aIdx = 0; aIdx < 7; aIdx++) {
-          actsRawLines[aIdx] = buildDeterministicActLines(aIdx, host, experts, snap, predictions, settledPrevSummary, themeSpec.theme, slotMeta);
+        for (let aIdx = 0; aIdx < ACT_DEFS.length; aIdx++) {
+          actsRawLines[aIdx] = buildDeterministicActLines(aIdx, experts, refereeExpert, snap, predictions, settledPrevSummary, themeSpec.theme, slotMeta);
         }
       }
 
       const generatedBy: MatchTvEpisode["generatedBy"] =
-        aiActsCount === 7 ? "ai" : aiActsCount > 0 ? "hybrid" : "engine";
+        aiActsCount === ACT_DEFS.length ? "ai" : aiActsCount > 0 ? "hybrid" : "engine";
 
-      const airStartedAt = opts?.airLive ? Date.now() : 0;
+      const airStartedAt = opts?.airLive !== false ? Date.now() : 0;
       const posterPublishedAt = Date.now();
       const plannedAirAt = airStartedAt > 0
         ? 0
@@ -2696,7 +2728,7 @@ ${JSON.stringify(s.contextObj)}`
       store.episodes = [
         episode,
         ...store.episodes.filter((x) => x.id !== episode.id && !(x.dateStr === dateStr && x.focusedRound?.roundKey === episode.focusedRound?.roundKey)),
-      ].slice(0, 24);
+      ].slice(0, MAX_STORED_EPISODES);
       rebuildExpertStats();
       ctx.save();
 
@@ -3004,13 +3036,27 @@ ${JSON.stringify(s.contextObj)}`
     }));
   }
 
+  function enrichEpisodeForClient(ep: MatchTvEpisode) {
+    const enrichedCast = (ep.cast || []).map((c: any) => {
+      const prof = EXPERT_MAP.get(c.id);
+      return prof
+        ? { ...prof, ...c, avatarUrl: c.avatarUrl || prof.avatarUrl, speechStyle: c.speechStyle || prof.speechStyle, poolKind: c.poolKind || prof.poolKind }
+        : c;
+    });
+    return {
+      ...ep,
+      cast: enrichedCast,
+      artworkUrl: ep.artworkUrl || resolvePosterArtworkInfo(ep.theme?.id, ep.slotType).publicUrl,
+    };
+  }
+
   function registerRoutes(app: Express) {
     app.get("/api/tv/current", (_req: Request, res: Response) => {
       settlePendingPredictions();
       const store = ensureStore();
       const msk = ctx.nowMskParts();
       const latest = store.episodes[0] || null;
-      const archiveMeta = store.episodes.map((ep) => ({
+      const archiveMeta = store.episodes.slice(0, MAX_STORED_EPISODES).map((ep) => ({
         id: ep.id,
         episodeNumber: ep.episodeNumber,
         dateStr: ep.dateStr,
@@ -3022,23 +3068,16 @@ ${JSON.stringify(s.contextObj)}`
         title: ep.title,
         dedicationTitle: ep.theme?.dedicationTitle || "",
         focusedRoundTitle: ep.focusedRound?.displayTitle || ep.snapshotMeta?.focusedRoundTitle || "",
-        durationSec: ep.durationSec,
-        replicaCount: ep.replicaCount,
-        avgSecPerReplica: ep.avgSecPerReplica,
         predictionsCount: ep.predictions?.length || 0,
         generatedBy: ep.generatedBy,
         airStartedAt: ep.airStartedAt,
+        castNames: (ep.cast || []).map((c) => c.shortName),
       }));
       const leaderboard = Object.values(store.expertStats || {}).sort(
         (a: any, b: any) => b.points - a.points || b.exactHits - a.exactHits || b.accuracyPct - a.accuracyPct
       );
       const cds = nextTimesCountdown();
-      const enrichedLatest = latest
-        ? {
-            ...latest,
-            artworkUrl: latest.artworkUrl || resolvePosterArtworkInfo(latest.theme?.id, latest.slotType).publicUrl,
-          }
-        : null;
+      const enrichedLatest = latest ? enrichEpisodeForClient(latest) : null;
       res.json({
         ok: 1,
         serverNow: Date.now(),
@@ -3103,10 +3142,7 @@ ${JSON.stringify(s.contextObj)}`
       res.json({
         ok: 1,
         serverNow: Date.now(),
-        episode: {
-          ...ep,
-          artworkUrl: ep.artworkUrl || resolvePosterArtworkInfo(ep.theme?.id, ep.slotType).publicUrl,
-        },
+        episode: enrichEpisodeForClient(ep),
       });
     });
 

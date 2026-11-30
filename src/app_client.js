@@ -13826,6 +13826,7 @@ async function pgAdmin(app) {
     ['participants', '👥 Участники'],
     ['bot_msg', '✉️ Рассылка в бот'],
     ['channels', '📡 Каналы'],
+    ['tv', '📺 ТВ'],
     ['players', 'Игроки'],
     ['derbies', 'Дерби'],
     ['internal', 'Внутренний турнир'],
@@ -15667,6 +15668,9 @@ async function pgAdmin(app) {
   }
   else if (AT === 'channels') {
     await ensureChannels().then(m => m.renderAdminChannelsTab(ab, ov, re));
+  }
+  else if (AT === 'tv') {
+    await ensureMatchTv().then(m => m.renderAdminTvTab(ab, ov, re));
   }
   else if (AT === 'players') {
     const realTeams = T.filter(t => !t.national && !t.nationalForeign && !String(t.id).startsWith('tm_nt'));
@@ -23811,6 +23815,7 @@ window.__RPL_APP__ = {
   pgClub,
   pgNational,
   pgAdmin,
+  openAdminTab: (tab) => { AT = tab; if (location.hash === '#/admin') { const app = $('#app'); if (app) pgAdmin(app); } else { location.hash = '#/admin'; } },
   getClubTid: () => CLUB_TID
 };
 
