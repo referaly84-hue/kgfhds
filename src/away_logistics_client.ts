@@ -168,7 +168,6 @@ function ensureLogisticsStyles() {
     .log-opt-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
     .log-opt-name{font-weight:700;font-size:13.5px;color:var(--ink);line-height:1.35}
     .log-opt-price{font-weight:800;font-size:13.5px;color:var(--deep);white-space:nowrap;flex-shrink:0}
-    .log-opt-rec{font-size:11px;font-weight:700;color:#15803d;margin-top:2px}
     .log-opt-sub{font-size:12px;color:var(--muted);line-height:1.45}
     .log-opt-stats{
       font-size:11.5px;
@@ -181,8 +180,6 @@ function ensureLogisticsStyles() {
       border-top:1px solid rgba(0,0,0,0.06);
       align-items:center;
     }
-    .log-safe-txt{color:#15803d;font-weight:700}
-    .log-air-txt{color:#b45309;font-weight:600}
 
     .log-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
     @media(max-width:680px){.log-checklist{grid-template-columns:minmax(0,1fr)}}
@@ -223,9 +220,8 @@ function ensureLogisticsStyles() {
     .log-fm-lbl{font-size:11px;color:#b8d4c2}
     .log-fm-val{font-weight:800;font-size:16px;color:#fff;margin-top:2px}
     .log-meter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(255,255,255,0.14)}
-    .log-meter-track{flex:1;min-width:180px;height:7px;background:rgba(255,255,255,0.16);border-radius:999px;overflow:hidden}
-    .log-meter-fill{height:100%;border-radius:999px;transition:width .2s ease}
     .log-breakdown{font-size:12px;color:#cce3d4}
+    .log-ai-note{font-size:12.5px;color:#d9eee1;line-height:1.45}
     .log-lock-banner{
       border-radius:9px;
       padding:10px 14px;
@@ -345,7 +341,7 @@ function roundMoneyClient(n: number): number {
   return Math.max(0, Math.round(n / 100) * 100);
 }
 
-function computeClientPreview(catalog: any, sel: any, incident: any) {
+function computeClientPreview(catalog: any, sel: any) {
   const tr = (catalog.transportOptions || []).find((x: any) => x.id === sel.transport) || catalog.transportOptions[0];
   const del = (catalog.delegationOptions || []).find((x: any) => x.id === sel.delegation) || catalog.delegationOptions[0];
   const hot = (catalog.hotelOptions || []).find((x: any) => x.id === sel.hotel) || catalog.hotelOptions[0];
@@ -363,67 +359,16 @@ function computeClientPreview(catalog: any, sel: any, incident: any) {
   );
   const totalCost = roundMoneyClient(transportCost + hotelCost + extrasCost);
 
-  const kp = sel.kitPrep || {};
-  const kitItems = [kp.reserveKit !== false, kp.weatherGear !== false, kp.studsCheck !== false, kp.docsVerified !== false];
-  const missingKit = kitItems.filter((v) => !v).length;
-
-  let tzPenaltyEnergy = 0;
-  let tzPenaltyPower = 0;
-  if ((catalog.timezoneShiftH || 0) >= 2 && sel.arrival !== "minus_2") {
-    tzPenaltyEnergy = sel.arrival === "matchday" ? -4 : -2;
-    tzPenaltyPower = sel.arrival === "matchday" ? -0.15 : -0.06;
-  }
-
-  let riskPercent =
-    (tr?.riskPercent || 0) +
-    (hot?.riskPercent || 0) +
-    (cat?.riskPercent || 0) +
-    (loc?.riskPercent || 0) +
-    missingKit * 6;
-  riskPercent = Math.round(Math.max(1, Math.min(75, riskPercent * (1 - (ins?.riskReduction || 0) / 100))));
-
-  let energyDelta =
-    (tr?.energyImpact || 0) +
-    (hot?.energyImpact || 0) +
-    (arr?.energyImpact || 0) +
-    (cat?.energyImpact || 0) +
-    (med?.energyImpact || 0) +
-    tzPenaltyEnergy -
-    (missingKit > 0 ? 1 : 0);
-
-  let powerMod =
-    (tr?.powerImpact || 0) +
-    (del?.powerImpact || 0) +
-    (hot?.powerImpact || 0) +
-    (arr?.powerImpact || 0) +
-    (loc?.powerImpact || 0) +
-    (trn?.powerImpact || 0) +
-    tzPenaltyPower -
-    missingKit * 0.04;
-
-  if (incident && !incident.resolved) {
-    energyDelta -= Number(incident.energyPenalty || 0);
-    powerMod -= Number(incident.powerPenalty || 0);
-  }
-
-  energyDelta = Math.max(-12, Math.min(5, Math.round(energyDelta)));
-  powerMod = +Math.max(-0.55, Math.min(0.38, powerMod)).toFixed(2);
-  const readinessScore = Math.max(25, Math.min(100, Math.round(74 + energyDelta * 2.2 + powerMod * 28 - missingKit * 4)));
-
   return {
     transportCost,
     hotelCost,
     extrasCost,
     totalCost,
-    readinessScore,
-    energyDelta,
-    powerMod,
     travelHours: tr?.travelHours || 1,
-    riskPercent,
   };
 }
 
-function buildPresetSelection(catalog: any, preset: "economy" | "optimum" | "premium"): any {
+function buildPresetSelection(catalog: any, preset: "economy" | "standard" | "premium"): any {
   const availTr = (catalog.transportOptions || []).filter((x: any) => x.available !== false);
   const pickTr = (ids: string[]) => {
     for (const id of ids) {
@@ -465,7 +410,7 @@ function buildPresetSelection(catalog: any, preset: "economy" | "optimum" | "pre
       kitPrep: { reserveKit: true, weatherGear: true, studsCheck: true, docsVerified: true },
     };
   }
-  // optimum
+  // standard
   return {
     transport: pickTr(
       catalog.skyStatus?.level === "high"
@@ -577,15 +522,23 @@ async function renderClubLogisticsTab(
     const saved = trip.saved;
     const incident = saved?.incident || null;
     const prevPaid = Number(saved?.paidAmount || 0);
-    const ev = computeClientPreview(cat, sel, incident);
+    const ev = computeClientPreview(cat, sel);
     const deltaCost = ev.totalCost - prevPaid;
     const curBudget = Number(data?.team?.budget || 0);
     const cantAfford = deltaCost > 0 && curBudget < deltaCost;
     const lockInfo = getClientLogisticsLockInfo(f);
     const isLocked = lockInfo.locked;
 
-    const readinessColor = ev.readinessScore >= 82 ? "#4ade80" : ev.readinessScore >= 64 ? "#fde047" : "#fca5a5";
-    const effSign = ev.energyDelta > 0 ? "+" : "";
+    const tripStatusLabel = incident && !incident.resolved
+      ? "Дорожная накладка"
+      : trip.organized
+        ? "Выезд оформлен"
+        : "Не оформлен";
+    const tripStatusColor = incident && !incident.resolved
+      ? "#fde047"
+      : trip.organized
+        ? "#86efac"
+        : "#fca5a5";
 
     const renderTripCard = (item: any) => {
       const fx = item.fixture;
@@ -594,20 +547,20 @@ async function renderClubLogisticsTab(
       const hasInc = !!(item.saved?.incident && !item.saved.incident.resolved);
       const skyLvl = item.catalog?.skyStatus?.level;
       const statusHtml = tripLock.locked
-        ? `<span class="log-status-locked">🔒 Закрыто (&lt;1 ч)${item.organized ? ` · ${item.saved.readinessScore}%` : ""}</span>`
+        ? `<span class="log-status-locked">🔒 Закрыто (&lt;1 ч)${item.organized ? " · Оформлен" : ""}</span>`
         : hasInc
-          ? `<span class="log-status-inc">Накладка · ${item.saved.readinessScore}%</span>`
+          ? `<span class="log-status-inc">Дорожная накладка</span>`
           : item.organized
-            ? `<span class="log-status-ok">Готовность ${item.saved.readinessScore}%</span>`
+            ? `<span class="log-status-ok">Выезд оформлен</span>`
             : `<span class="log-status-warn">Не оформлен · риск ТН 0:3 и штрафа</span>`;
       const corridorNote = !tripLock.locked && Number.isFinite(tripLock.remainingToLockMs) && tripLock.remainingToLockMs <= 3 * 60 * 60 * 1000
         ? `<span data-trip-lock-cd="${e(fx.id)}" style="color:#b45309;font-weight:700">⏳ ещё ${formatLogisticsLockRemaining(tripLock.remainingToLockMs)}</span>`
         : !item.catalog?.destAirport
           ? "Аэропорт закрыт"
           : skyLvl === "high"
-            ? "Риск «Ковёр»/погода"
+            ? "Ограничения неба / погода"
             : skyLvl === "caution"
-              ? "Осторожно: авиа"
+              ? "Возможен «Ковёр» / погода"
               : "Дорога открыта";
       return `
         <button type="button" class="log-trip-btn ${isOn ? "on" : ""}" data-log-pick="${e(fx.id)}">
@@ -619,7 +572,7 @@ async function renderClubLogisticsTab(
             <span class="small muted">${e(fmtDateRu(fx.gameDate || fx.date))}</span>
           </div>
           <div class="log-trip-meta">
-            ${e(item.catalog.destCity)} · ${item.catalog.distKm} км${item.catalog.timezoneShiftH ? ` · +${item.catalog.timezoneShiftH} ч` : ""} · ${e(fx.compName || fx.comp)}
+            ${e(item.catalog.destCity)} · ${item.catalog.distKm} км${item.catalog.timezoneShiftH ? ` · разница поясов ${item.catalog.timezoneShiftH} ч` : ""} · ${e(fx.compName || fx.comp)}
           </div>
           <div class="log-trip-foot">
             ${statusHtml}
@@ -670,7 +623,7 @@ async function renderClubLogisticsTab(
             <div class="log-presets">
               <span class="small muted" style="font-weight:600;margin-right:2px">Быстрая смета:</span>
               <button type="button" class="log-preset-btn" data-log-preset="economy" ${isLocked ? "disabled" : ""}>Эконом</button>
-              <button type="button" class="log-preset-btn" data-log-preset="optimum" ${isLocked ? "disabled" : ""}>Оптимум</button>
+              <button type="button" class="log-preset-btn" data-log-preset="standard" ${isLocked ? "disabled" : ""}>Стандарт</button>
               <button type="button" class="log-preset-btn" data-log-preset="premium" ${isLocked ? "disabled" : ""}>Премиум / Чартер</button>
             </div>
           </div>
@@ -679,7 +632,7 @@ async function renderClubLogisticsTab(
             ? `<div class="log-lock-banner locked"><span>🔒 До начала матча осталось менее 1 часа — оформление, изменение выездной логистики и устранение накладок уже закрыты.</span></div>`
             : Number.isFinite(lockInfo.remainingToLockMs) && lockInfo.remainingToLockMs <= 3 * 60 * 60 * 1000
               ? `<div class="log-lock-banner soon" id="log_lock_banner"><span>⏳ Выездная логистика закрывается за 1 час до матча — осталось: <b id="log_lock_cd">${formatLogisticsLockRemaining(lockInfo.remainingToLockMs)}</b></span></div>`
-              : `<div class="log-lock-banner info"><span>ℹ️ Выездную логистику можно оформить или изменить не позднее чем за 1 час до начала матча.</span></div>`}
+              : `<div class="log-lock-banner info"><span>ℹ️ Выездную логистику можно оформить или изменить не позднее чем за 1 час до начала матча. Влияние поездки на игру команды определяет нейросеть.</span></div>`}
 
           <div class="log-sky-banner ${e(sky.level || "clear")}">
             <div style="flex:1;min-width:240px">
@@ -687,7 +640,7 @@ async function renderClubLogisticsTab(
               <div>${e(sky.detail)}</div>
             </div>
             <div style="font-weight:700;white-space:nowrap">
-              ${cat.canUseRail ? "Ж/д пути открыты · без лимита км" : "Только авиаперелёт"}
+              ${cat.canUseRail ? "Ж/д пути открыты" : "Только авиаперелёт"}
             </div>
           </div>
         </div>
@@ -699,12 +652,12 @@ async function renderClubLogisticsTab(
                 ${incident.resolved ? "✅ Дорожная накладка устранена: " : "⚠ Дорожная накладка: "}${e(incident.title)}
               </div>
               <div class="small" style="margin-top:3px;color:var(--ink);line-height:1.45">
-                ${e(incident.description)}${!incident.resolved ? ` (штраф без вмешательства: −${incident.energyPenalty}% свежести)` : ""}
+                ${e(incident.description)}
               </div>
             </div>
             ${!incident.resolved ? `
               <button type="button" class="btn sm" id="btn_log_resolve_inc" style="background:#b45309;color:#fff;white-space:nowrap" ${isLocked ? `disabled title="Редактирование закрыто менее чем за 1 час до матча"` : ""}>
-                ${isLocked ? "Закрыто (<1 ч)" : `${e(incident.fixLabel)} (−${fmtEuro(incident.fixCost)})`}
+                ${isLocked ? "Закрыто (<1 ч)" : `${e(incident.fixLabel)} (${fmtEuro(incident.fixCost)})`}
               </button>` : ""}
           </div>
         ` : ""}
@@ -712,17 +665,16 @@ async function renderClubLogisticsTab(
         <div class="log-sec">
           <div class="log-sec-head">
             <h3 class="log-sec-title">01. Билеты, транспорт и делегация</h3>
-            <span class="log-sec-hint">Дистанция ${cat.distKm} км · поезда идут по любым открытым ж/д путям, самолёты зависят от неба</span>
+            <span class="log-sec-hint">Дистанция ${cat.distKm} км · выберите способ передвижения и состав делегации</span>
           </div>
           <div class="log-grid">
-            ${cat.transportOptions.map((o: any) => `
+            ${cat.transportOptions.map((o: any) => {
+              const modeLabel = o.modeKind === "rail" ? "Железная дорога" : o.modeKind === "air" ? "Авиаперелёт" : "Наземный транспорт";
+              return `
               <button type="button" class="log-opt ${sel.transport === o.id ? "on" : ""}" data-opt-group="transport" data-opt-val="${e(o.id)}" ${isLocked || o.available === false ? "disabled" : ""}>
                 <div>
                   <div class="log-opt-row">
-                    <div>
-                      <div class="log-opt-name">${e(o.label)}</div>
-                      ${o.recommended ? `<div class="log-opt-rec">Оптимальный выбор под маршрут</div>` : ""}
-                    </div>
+                    <div class="log-opt-name">${e(o.label)}</div>
                     <span class="log-opt-price">${fmtEuro(o.cost)}</span>
                   </div>
                   <div class="log-opt-sub" style="margin-top:5px">${e(o.available === false && o.disabledReason ? o.disabledReason : o.subtitle)}</div>
@@ -730,16 +682,10 @@ async function renderClubLogisticsTab(
                 <div class="log-opt-stats">
                   <span>~${o.travelHours} ч в пути</span>
                   <span>·</span>
-                  <span>Свежесть: ${o.energyImpact >= 0 ? "+" : ""}${o.energyImpact}%</span>
-                  <span>·</span>
-                  ${o.railSafe
-                    ? `<span class="log-safe-txt">0% риска от «Ковра»</span>`
-                    : o.airAffected && sky.airRiskBonus > 0
-                      ? `<span class="log-air-txt">Риск сбоя: ${o.riskPercent}%</span>`
-                      : `<span>Риск сбоя: ${o.riskPercent}%</span>`}
+                  <span>${modeLabel}</span>
                 </div>
-              </button>
-            `).join("")}
+              </button>`;
+            }).join("")}
           </div>
 
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
@@ -778,11 +724,6 @@ async function renderClubLogisticsTab(
                     </div>
                     <div class="log-opt-sub" style="margin-top:4px">${e(o.subtitle)}</div>
                   </div>
-                  <div class="log-opt-stats">
-                    <span>Сон и тонус: ${o.energyImpact >= 0 ? "+" : ""}${o.energyImpact}%</span>
-                    <span>·</span>
-                    <span>Риск шума: ${o.riskPercent}%</span>
-                  </div>
                 </button>`;
             }).join("")}
           </div>
@@ -794,16 +735,10 @@ async function renderClubLogisticsTab(
                 <button type="button" class="log-opt ${sel.arrival === o.id ? "on" : ""}" data-opt-group="arrival" data-opt-val="${e(o.id)}" ${isLocked ? "disabled" : ""}>
                   <div>
                     <div class="log-opt-row">
-                      <div>
-                        <span class="log-opt-name">${e(o.label)}</span>
-                        ${o.recommended ? `<div class="log-opt-rec">Рекомендуется по дистанции</div>` : ""}
-                      </div>
+                      <span class="log-opt-name">${e(o.label)}</span>
                       <span class="log-opt-price">×${o.hotelMultiplier} к отелю</span>
                     </div>
                     <div class="log-opt-sub" style="margin-top:4px">${e(o.subtitle)}</div>
-                  </div>
-                  <div class="log-opt-stats">
-                    <span>Свежесть: ${o.energyImpact >= 0 ? "+" : ""}${o.energyImpact}%</span>
                   </div>
                 </button>
               `).join("")}
@@ -880,7 +815,7 @@ async function renderClubLogisticsTab(
         <div class="log-sec">
           <div class="log-sec-head">
             <h3 class="log-sec-title">05. Чек-лист начальника команды и инвентарь</h3>
-            <span class="log-sec-hint">Пропущенный пункт повышает риск накладки и снижает готовность</span>
+            <span class="log-sec-hint">Отметьте комплектность формы, экипировки и документов перед выездом</span>
           </div>
           <div class="log-checklist">
             <label class="log-chk ${isLocked ? "disabled" : ""}">
@@ -906,25 +841,17 @@ async function renderClubLogisticsTab(
           <div class="log-footer-top">
             <div class="log-footer-metrics">
               <div>
-                <div class="log-fm-lbl">Готовность выезда</div>
-                <div class="log-fm-val" style="color:${readinessColor}">${ev.readinessScore}/100</div>
-              </div>
-              <div>
-                <div class="log-fm-lbl">Эффект на свежесть</div>
-                <div class="log-fm-val">${effSign}${ev.energyDelta}%</div>
+                <div class="log-fm-lbl">Статус выезда</div>
+                <div class="log-fm-val" style="color:${tripStatusColor}">${e(tripStatusLabel)}</div>
               </div>
               <div>
                 <div class="log-fm-lbl">В дороге</div>
                 <div class="log-fm-val">~${ev.travelHours} ч</div>
               </div>
               <div>
-                <div class="log-fm-lbl">Риск сбоя</div>
-                <div class="log-fm-val">${ev.riskPercent}%</div>
-              </div>
-              <div>
-                <div class="log-fm-lbl">${saved ? "Новая смета / Доплата" : "Итоговая смета"}</div>
+                <div class="log-fm-lbl">${saved ? "Новая смета / Разница" : "Итоговая смета"}</div>
                 <div class="log-fm-val" style="color:#f0c419">
-                  ${fmtEuro(ev.totalCost)}${saved ? ` (${deltaCost >= 0 ? "+" : ""}${fmtEuro(deltaCost)})` : ""}
+                  ${fmtEuro(ev.totalCost)}${saved && deltaCost !== 0 ? ` (${deltaCost > 0 ? "доплата " : "возврат "}${fmtEuro(Math.abs(deltaCost))})` : ""}
                 </div>
               </div>
             </div>
@@ -939,8 +866,10 @@ async function renderClubLogisticsTab(
             <div class="log-breakdown">
               Билеты и дорога: <b>${fmtEuro(ev.transportCost)}</b> · Отель: <b>${fmtEuro(ev.hotelCost)}</b> · Штаб, питание и сервисы: <b>${fmtEuro(ev.extrasCost)}</b>
             </div>
-            <div class="log-meter-track" title="Готовность выезда: ${ev.readinessScore}%">
-              <div class="log-meter-fill" style="width:${ev.readinessScore}%;background:${readinessColor}"></div>
+            <div class="log-ai-note">
+              ${saved?.aiEvaluation?.impactSummary
+                ? `<b>Влияние на игру (нейросеть):</b> ${e(saved.aiEvaluation.impactSummary)}`
+                : "Влияние выезда на свежесть и игру команды определит нейросеть перед матчем."}
             </div>
           </div>
         </div>
@@ -954,9 +883,9 @@ async function renderClubLogisticsTab(
                   <tr>
                     <th class="l">Маршрут</th>
                     <th>Дистанция</th>
-                    <th>Готовность</th>
                     <th>Бюджет</th>
                     <th class="l">План логистики</th>
+                    <th class="l">Влияние на игру (ИИ)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -964,9 +893,9 @@ async function renderClubLogisticsTab(
                     <tr>
                       <td class="l"><b>${e(r.originCity)} → ${e(r.destCity)}</b></td>
                       <td>${r.distKm} км</td>
-                      <td style="font-weight:700;color:${r.readinessScore >= 80 ? "#15803d" : r.readinessScore >= 60 ? "#b45309" : "#b91c1c"}">${r.readinessScore}%</td>
                       <td style="font-weight:700">${fmtEuro(r.paidAmount)}</td>
                       <td class="l small">${e(r.summaryLine)}</td>
+                      <td class="l small">${e(r.aiEvaluation?.impactSummary || "Оценит нейросеть к матчу")}</td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -990,7 +919,7 @@ async function renderClubLogisticsTab(
           renderUI();
           return;
         }
-        const preset = (btn as HTMLElement).dataset.logPreset as "economy" | "optimum" | "premium";
+        const preset = (btn as HTMLElement).dataset.logPreset as "economy" | "standard" | "premium";
         draftByFixture[f.id] = buildPresetSelection(cat, preset);
         renderUI();
       });

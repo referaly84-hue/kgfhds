@@ -111,6 +111,7 @@ import {
   type AdServerContext,
 } from "./server_ads_predictions.ts";
 import {
+  ensureFixtureLogisticsAiImpact,
   getAwayLogisticsLockInfo,
   getAwayLogisticsMatchImpact,
   getClubAwayFixturesSummary,
@@ -14870,6 +14871,8 @@ async function buildCtx(f) {
     ctx.stadium = (H?.stadium ? H.stadium + ", " : "") + (H?.city || "");
   }
   ctx.neutralField = isNeutral;
+  ctx.weather = await weather(H, f.date, f.time);
+  await ensureFixtureLogisticsAiImpact(getLogisticsCtx(), f, ctx.weather);
   const usedAcrossIntra = new Set<string>();
   for (const s of ["home", "away"] as const) {
     const tid = f[s];
@@ -14968,8 +14971,7 @@ async function buildCtx(f) {
   ctx.motiv = { home: motivText(f.home, f, hDispName), away: motivText(f.away, f, aDispName) };
   const raceComp = f.comp === "fnl" ? "fnl" : "rpl";
   const top = Object.values(agg().P).filter((x) => x.comp === raceComp && x.g > 0).sort((a, b) => b.g - a.g).slice(0, 5);
-  ctx.race = top.length ? top.map((x) => `${x.n} (${tn(x.t)}) \u2014 ${x.g}`).join("; ") : "\u043F\u043E\u043A\u0430 \u043D\u0435\u0442 \u0434\u0430\u043D\u043D\u044B\u0445";
-  ctx.weather = await weather(H, f.date, f.time);
+  ctx.race = top.length ? top.map((x) => `${x.n} (${tn(x.t)}) — ${x.g}`).join("; ") : "пока нет данных";
   ctx.fat = { home: fatText(f.home, f), away: fatText(f.away, f) };
   ctx.awayLogistics = {
     home: getAwayLogisticsMatchImpact(getLogisticsCtx(), f, f.home),
@@ -15330,15 +15332,15 @@ ${refInfo()}
   if (ctx.awayLogistics?.away?.isAwayTravel || ctx.awayLogistics?.home?.isAwayTravel) {
     u += `4.1. ВЫЕЗДНАЯ ЛОГИСТИКА И ДОРОГА К МАТЧУ:
 `;
-    if (ctx.awayLogistics?.home?.isAwayTravel) {
+    if (ctx.awayLogistics?.home?.isAwayTravel && ctx.awayLogistics.home.promptSummary) {
       u += `- ${H} (выезд на нейтральное поле): ${ctx.awayLogistics.home.promptSummary}
 `;
     }
-    if (ctx.awayLogistics?.away?.isAwayTravel) {
+    if (ctx.awayLogistics?.away?.isAwayTravel && ctx.awayLogistics.away.promptSummary) {
       u += `- ${A} (выезд на матч): ${ctx.awayLogistics.away.promptSummary}
 `;
     }
-    u += `- УЧИТЫВАЙ ДОРОГУ В ЭФИРЕ И ДИНАМИКЕ 2-ГО ТАЙМА: при тяжёлом автобусном переезде или авральной логистике гости могут подсесть во 2-м тайме и дольше вкатываться в игру; при чёткой организации (чартер, ранняя акклиматизация, свой повар, гостевой сектор) команда выглядит собранной и свежей!
+    u += `- УЧИТЫВАЙ ОЦЕНКУ ЛОГИСТИКИ В ЭФИРЕ И ДИНАМИКЕ ТАЙМОВ: отражай фактические детали дороги и вывод по выезду в действиях игроков и комментаторском репортаже!
 
 `;
   }
@@ -34951,6 +34953,9 @@ function getLogisticsCtx(): AwayLogisticsServerContext {
     uid,
     compName: (id: string) => db.comps?.find((c: any) => c.id === id)?.name || id,
     isClubOwned,
+    hasLLM,
+    llmJSON,
+    aiCtxRun: <T>(fn: () => Promise<T>) => aiCtx.run({ ai: true, calls: 0, cap: 4 }, fn),
   };
 }
 registerAwayLogisticsRoutes(app, getLogisticsCtx());
