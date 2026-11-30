@@ -616,13 +616,14 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     }
     for (const ep of store.episodes) {
       for (const p of ep.predictions || []) {
+        const prof = EXPERT_MAP.get(p.expertId);
+        if (!prof || prof.poolKind === "referee") continue;
         if (!stats[p.expertId]) {
-          const prof = EXPERT_MAP.get(p.expertId);
           stats[p.expertId] = {
             expertId: p.expertId,
-            expertName: p.expertName,
-            accent: prof?.accent || p.expertAccent || "#1b5c3f",
-            avatarUrl: prof?.avatarUrl || "",
+            expertName: prof.name,
+            accent: prof.accent,
+            avatarUrl: prof.avatarUrl,
             totalPredictions: 0,
             exactHits: 0,
             outcomeHits: 0,
@@ -3067,15 +3068,31 @@ ${JSON.stringify(s.contextObj)}`
         scheduledStartLabel: ep.scheduledStartLabel || "00:05 МСК",
         title: ep.title,
         dedicationTitle: ep.theme?.dedicationTitle || "",
+        dedicationSubtitle: ep.theme?.dedicationSubtitle || "",
+        posterPreviewText: ep.posterPreviewText || "",
         focusedRoundTitle: ep.focusedRound?.displayTitle || ep.snapshotMeta?.focusedRoundTitle || "",
         predictionsCount: ep.predictions?.length || 0,
         generatedBy: ep.generatedBy,
         airStartedAt: ep.airStartedAt,
         castNames: (ep.cast || []).map((c) => c.shortName),
+        castProfiles: (ep.cast || []).map((c: any) => {
+          const prof = EXPERT_MAP.get(c.id);
+          return {
+            id: c.id,
+            name: prof?.name || c.name,
+            shortName: prof?.shortName || c.shortName,
+            avatarUrl: prof?.avatarUrl || c.avatarUrl || "",
+            accent: prof?.accent || c.accent || "#1b5c3f",
+            initials: prof?.initials || c.initials || "ТВ",
+            poolKind: prof?.poolKind || c.poolKind,
+          };
+        }),
       }));
-      const leaderboard = Object.values(store.expertStats || {}).sort(
-        (a: any, b: any) => b.points - a.points || b.exactHits - a.exactHits || b.accuracyPct - a.accuracyPct
-      );
+      const leaderboard = Object.values(store.expertStats || {})
+        .filter((row: any) => EXPERT_MAP.has(row.expertId))
+        .sort(
+          (a: any, b: any) => b.points - a.points || b.exactHits - a.exactHits || b.accuracyPct - a.accuracyPct
+        );
       const cds = nextTimesCountdown();
       const enrichedLatest = latest ? enrichEpisodeForClient(latest) : null;
       res.json({
