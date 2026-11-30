@@ -5,7 +5,7 @@ import { familyNamesOf, isReserveOrYouthName } from './src/club_families.ts';
 export interface AdsgramBlockDef {
   key: string;
   label: string;
-  category: 'sponsors' | 'friendly' | 'predictions' | 'national' | 'interview' | 'transfers' | 'morale';
+  category: 'sponsors' | 'friendly' | 'predictions' | 'national' | 'interview' | 'transfers' | 'morale' | 'logistics';
   format: 'long' | 'short' | 'banner' | 'click_long';
   durationSec: number;
   requiresClick: boolean;
@@ -228,6 +228,16 @@ export const ADSGRAM_BLOCKS: AdsgramBlockDef[] = [
     key: 'player_talk',
     label: 'Настроение — Поговорить с игроком (1 раз за ТО, клик обязателен, перерыв 3 мин)',
     category: 'morale',
+    format: 'click_long',
+    durationSec: 15,
+    requiresClick: true,
+    defaultBlockId: '62767',
+    maxPerCycle: 100,
+  },
+  {
+    key: 'logistics_note',
+    label: 'Выездная логистика — Особое поручение начальнику команды (реклама с кликом)',
+    category: 'logistics',
     format: 'click_long',
     durationSec: 15,
     requiresClick: true,
@@ -6757,6 +6767,7 @@ export function registerAdsAndPredictionsRoutes(app: Express, ctx: AdServerConte
         case 'interview_ask': return 'Вопрос игроку (5/матч)';
         case 'transfer_request': return 'Заявка на трансфер';
         case 'player_talk': return `Разговор с игроком (1/ТО · #${PLAYER_TALK_REQUIRED_BLOCK_ID})`;
+        case 'logistics_note': return 'Особое поручение на выезд (клик)';
         default: return '—';
       }
     };

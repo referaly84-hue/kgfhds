@@ -1,4 +1,5 @@
 import type { Express, Response } from "express";
+import { resolveActor, verifyAndConsumeAdProof } from "./server_ads_predictions.ts";
 
 export interface AwayLogisticsServerContext {
   getDb: () => any;
@@ -53,28 +54,42 @@ export function getAwayLogisticsLockInfo(ctx: AwayLogisticsServerContext, f: any
 
 export type TransportModeId =
   | "local_bus"
+  | "local_minivans"
   | "local_camp"
   | "bus"
+  | "train_platzkart"
   | "train_coupe"
   | "train_sv"
+  | "combo_air_rail"
   | "flight_regular"
   | "flight_comfort"
   | "flight_charter";
 
-export type DelegationTierId = "base" | "extended" | "fan_support";
-export type HotelTierId = "economy_3" | "business_4" | "resort_5";
-export type ArrivalWindowId = "matchday" | "minus_1" | "minus_2";
-export type CateringTierId = "hotel_buffet" | "sport_menu" | "club_chef";
-export type MedicalTierId = "standard_kit" | "physio_mobile";
-export type LocalTransferId = "rented_bus" | "escort";
-export type TrainingPitchId = "none" | "rent_pitch";
-export type InsuranceTierId = "none" | "backup_plan";
+export type DelegationTierId = "base" | "extended" | "fan_support" | "vip_board";
+export type HotelTierId = "economy_3" | "business_4" | "suburban_sanatorium" | "resort_5";
+export type ArrivalWindowId = "matchday" | "minus_1" | "minus_2" | "minus_3";
+export type CateringTierId = "hotel_buffet" | "sport_menu" | "club_chef" | "molecular_recovery";
+export type MedicalTierId = "standard_kit" | "physio_mobile" | "cryo_lab";
+export type AtmosphereTierId = "strict_regime" | "team_dinner" | "media_open" | "family_guests";
+export type LocalTransferId = "rented_bus" | "branded_coach" | "escort";
+export type TrainingPitchId = "none" | "local_academy" | "rent_pitch";
+export type InsuranceTierId = "none" | "backup_plan" | "standby_charter";
+
+export type TripExtraId =
+  | "barista_coffee"
+  | "acoustic_isolation"
+  | "security_guard"
+  | "post_match_recovery"
+  | "fan_autograph"
+  | "psychologist_session";
 
 export interface KitChecklist {
   reserveKit: boolean;
   weatherGear: boolean;
   studsCheck: boolean;
   docsVerified: boolean;
+  videoGear: boolean;
+  matchBalls: boolean;
 }
 
 export interface AwayLogisticsSelection {
@@ -84,10 +99,13 @@ export interface AwayLogisticsSelection {
   arrival: ArrivalWindowId;
   catering: CateringTierId;
   medical: MedicalTierId;
+  atmosphere: AtmosphereTierId;
   localTransfer: LocalTransferId;
   trainingPitch: TrainingPitchId;
   insurance: InsuranceTierId;
+  extras: Partial<Record<TripExtraId, boolean>>;
   kitPrep: KitChecklist;
+  customNote?: string;
 }
 
 export interface TravelIncident {
@@ -375,7 +393,7 @@ export interface LogisticsOptionCatalog {
     travelHours: number;
     available: boolean;
     disabledReason?: string;
-    modeKind: "road" | "rail" | "air";
+    modeKind: "road" | "rail" | "air" | "combo";
   }[];
   delegationOptions: {
     id: DelegationTierId;
@@ -394,6 +412,7 @@ export interface LogisticsOptionCatalog {
     label: string;
     subtitle: string;
     hotelMultiplier: number;
+    available?: boolean;
   }[];
   cateringOptions: {
     id: CateringTierId;
@@ -403,6 +422,12 @@ export interface LogisticsOptionCatalog {
   }[];
   medicalOptions: {
     id: MedicalTierId;
+    label: string;
+    subtitle: string;
+    cost: number;
+  }[];
+  atmosphereOptions: {
+    id: AtmosphereTierId;
     label: string;
     subtitle: string;
     cost: number;
@@ -425,10 +450,16 @@ export interface LogisticsOptionCatalog {
     subtitle: string;
     cost: number;
   }[];
+  extraOptions: {
+    id: TripExtraId;
+    label: string;
+    subtitle: string;
+    cost: number;
+  }[];
 }
 
 function roundMoney(n: number): number {
-  return Math.max(0, Math.round(n / 100) * 100);
+  return Math.max(0, Math.round(n / 50) * 50);
 }
 
 function stableHash(s: string): number {
@@ -442,6 +473,14 @@ function stableHash(s: string): number {
 
 function clampNum(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
+}
+
+function sanitizeCustomNote(raw: any): string {
+  return String(raw || "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
 }
 
 function computeSkyStatus(f: any, geo: ReturnType<typeof isAwayOrTravelFixture>, isSameCity: boolean): LogisticsOptionCatalog["skyStatus"] {
@@ -472,7 +511,7 @@ function computeSkyStatus(f: any, geo: ReturnType<typeof isAwayOrTravelFixture>,
       headline: `Аэропорт г. ${geo.destCity} закрыт — авиасообщение через соседний хаб`,
       detail: droneRisk
         ? `Прямых авиарейсов нет, в соседних воздушных узлах возможны ограничения «Ковёр»${badWeather ? " и сложная погода" : ""}. Железнодорожное сообщение работает по расписанию.`
-        : `Прилёт в ближайший открытый аэропорт с пересадкой на автобус (около 2–3 часов пути)${badWeather ? " при сложной погоде" : ""}. Железнодорожное сообщение действует в обычном режиме.`,
+        : `Прилёт в ближайший открытый аэропорт с пересадкой на автобус или экспресс (около 2–3 часов пути)${badWeather ? " при сложной погоде" : ""}. Железнодорожное сообщение действует в обычном режиме.`,
       droneRisk,
       weatherRisk: badWeather,
     };
@@ -521,31 +560,39 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
   const geo = isAwayOrTravelFixture(ctx, f, tid);
   const myTeam = ctx.team(tid);
   const comp = String(myTeam?.comp || f?.comp || "rpl");
-  const scaleFactor = comp === "rpl" || comp === "fnl" ? 1 : 0.35;
+  // Realistic euro pricing at ~105 ₽ = €1; lower/media leagues have smaller delegations (~0.45 factor)
+  const scaleFactor = comp === "rpl" || comp === "fnl" ? 1 : 0.45;
   const dist = geo.distKm;
   const isSameCity = dist < 70;
   const isEnclave = geo.destCity === "Калининград" || geo.originCity === "Калининград";
   const canUseRail = !isEnclave && geo.destRail && geo.originRail;
+  const canComboAirRail = !isSameCity && !isEnclave && dist >= 400 && geo.destRail;
   const hp = geo.hotelPrefix || geo.destCity;
   const skyStatus = computeSkyStatus(f, geo, isSameCity);
 
   const busHours = +(Math.max(1.2, dist / 68)).toFixed(1);
+  const trainPlatzHours = +(Math.max(2.3, dist / 60)).toFixed(1);
   const trainCoupeHours = +(Math.max(2.0, dist / 65)).toFixed(1);
   const trainSvHours = +(Math.max(1.8, dist <= 1200 ? dist / 84 : dist / 74)).toFixed(1);
   const flightHours = +(Math.max(1.3, dist / 740 + 2.0)).toFixed(1);
+  const comboHours = +(Math.max(2.6, dist / 740 + 3.4)).toFixed(1);
   const charterHours = +(Math.max(1.1, dist / 760 + 0.9)).toFixed(1);
 
   const regularFlightNotice = !geo.destAirport
     ? `Аэропорт г. ${geo.destCity} закрыт — перелёт до ближайшего открытого хаба и автобус до стадиона.`
     : skyStatus.droneRisk || skyStatus.weatherRisk
       ? "Регулярный рейс с общей регистрацией, зависит от текущей метео- и воздушной обстановки."
-      : "Регулярный перелёт (эконом-блок ~30 мест), стандартное оформление в терминале.";
+      : "Регулярный перелёт (эконом-блок ~30 мест и багаж), стандартное оформление в терминале.";
 
-  const trainCoupeCost = roundMoney((1800 + Math.min(dist, 2000) * 1.6 + Math.max(0, dist - 2000) * 0.7) * scaleFactor);
-  const trainSvCost = roundMoney((3400 + Math.min(dist, 2000) * 2.5 + Math.max(0, dist - 2000) * 1.1) * scaleFactor);
-  const flightRegularCost = roundMoney((2800 + dist * 2.8) * scaleFactor);
-  const flightComfortCost = roundMoney((6200 + dist * 4.8) * scaleFactor);
-  const flightCharterCost = roundMoney((24000 + dist * 12.5) * scaleFactor);
+  // Real-world calibrated prices for ~30 person round-trip delegation (1 € ≈ 105 ₽)
+  const busCost = roundMoney((600 + dist * 1.7) * scaleFactor);
+  const trainPlatzCost = roundMoney((950 + Math.min(dist, 2000) * 1.0 + Math.max(0, dist - 2000) * 0.45) * scaleFactor);
+  const trainCoupeCost = roundMoney((1600 + Math.min(dist, 2000) * 1.7 + Math.max(0, dist - 2000) * 0.75) * scaleFactor);
+  const trainSvCost = roundMoney((3200 + Math.min(dist, 2000) * 2.6 + Math.max(0, dist - 2000) * 1.15) * scaleFactor);
+  const comboAirRailCost = roundMoney((3600 + dist * 2.9) * scaleFactor);
+  const flightRegularCost = roundMoney((2400 + dist * 2.6) * scaleFactor);
+  const flightComfortCost = roundMoney((5200 + dist * 4.5) * scaleFactor);
+  const flightCharterCost = roundMoney((22000 + dist * 13.5) * scaleFactor);
 
   const railDisabledReason = isEnclave
     ? "Калининград отделён госграницей — сквозной клубный ж/д выезд без транзитных виз недоступен"
@@ -557,16 +604,25 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
           id: "local_bus",
           label: "Клубный автобус с базы",
           subtitle: `Выезд по городу (${dist} км) с клубной базы за 4 часа до игры`,
-          cost: roundMoney(800 * scaleFactor),
+          cost: roundMoney(450 * scaleFactor),
           travelHours: 1.0,
           available: true,
           modeKind: "road",
         },
         {
+          id: "local_minivans",
+          label: "Кортеж комфортных минивэнов",
+          subtitle: `Индивидуальные бизнес-минивэны (${dist} км) с отдельными креслами и климат-контролем`,
+          cost: roundMoney(1100 * scaleFactor),
+          travelHours: 0.9,
+          available: true,
+          modeKind: "road",
+        },
+        {
           id: "local_camp",
-          label: "Заезд в загородный отель-базу с кортежем",
-          subtitle: "Размещение в загородной резиденции и доставка кортежем на арену",
-          cost: roundMoney(2400 * scaleFactor),
+          label: "Заезд в загородный отель-базу",
+          subtitle: "Выезд на закрытую загородную резиденцию накануне и доставка на арену",
+          cost: roundMoney(2000 * scaleFactor),
           travelHours: 0.8,
           available: true,
           modeKind: "road",
@@ -578,15 +634,27 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
           label: "Клубный автобус (межгород)",
           subtitle:
             dist <= 950 && !isEnclave
-              ? `~${busHours} ч в пути (${dist} км) по автомобильной трассе`
+              ? `~${busHours} ч в пути (${dist} км) по автомобильной трассе с двумя водителями`
               : isEnclave
                 ? "Для Калининграда наземный транзит недоступен."
                 : `Дистанция ${dist} км превышает регламентный лимит автобусного выезда (950 км).`,
-          cost: roundMoney((1100 + dist * 2.4) * scaleFactor),
+          cost: busCost,
           travelHours: busHours,
           available: dist <= 950 && !isEnclave,
           disabledReason: isEnclave ? "Калининград — требуется авиаперелёт" : dist > 950 ? "Свыше 950 км автобусом запрещено регламентом" : undefined,
           modeKind: "road",
+        },
+        {
+          id: "train_platzkart",
+          label: "Поезд (выкупленный плацкартный блок)",
+          subtitle: canUseRail
+            ? `~${trainPlatzHours} ч в пути (${dist} км), бюджетный выезд делегации в отсеках РЖД`
+            : railDisabledReason,
+          cost: trainPlatzCost,
+          travelHours: trainPlatzHours,
+          available: canUseRail,
+          disabledReason: canUseRail ? undefined : railDisabledReason,
+          modeKind: "rail",
         },
         {
           id: "train_coupe",
@@ -604,13 +672,31 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
           id: "train_sv",
           label: "Скоростной экспресс / СВ",
           subtitle: canUseRail
-            ? `~${trainSvHours} ч в пути (${dist} км), двухместные спальные вагоны СВ с вагоном-рестораном`
+            ? `~${trainSvHours} ч в пути (${dist} км), спальные вагоны СВ / скоростной поезд с вагоном-рестораном`
             : railDisabledReason,
           cost: trainSvCost,
           travelHours: trainSvHours,
           available: canUseRail,
           disabledReason: canUseRail ? undefined : railDisabledReason,
           modeKind: "rail",
+        },
+        {
+          id: "combo_air_rail",
+          label: "Комбо-маршрут: Авиарейс + Ж/Д экспресс «Ласточка»",
+          subtitle: canComboAirRail
+            ? `Перелёт до открытого регионального хаба и стыковочный скоростной поезд до г. ${geo.destCity}`
+            : isEnclave
+              ? "Калининград не связан внутренними ж/д экспрессами"
+              : "Доступно для выездов от 400 км с ж/д станцией в городе матча",
+          cost: comboAirRailCost,
+          travelHours: comboHours,
+          available: canComboAirRail,
+          disabledReason: isEnclave
+            ? "Для Калининграда комбо-маршрут недоступен"
+            : dist < 400
+              ? "Доступно на маршрутах от 400 км"
+              : "В городе прибытия отсутствует ж/д узел",
+          modeKind: "combo",
         },
         {
           id: "flight_regular",
@@ -625,7 +711,7 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
         {
           id: "flight_comfort",
           label: "Прямой рейс (Комфорт / Бизнес-блок)",
-          subtitle: "Увеличенный шаг кресел и приоритетное оформление командного багажа.",
+          subtitle: "Увеличенный шаг кресел, отдельный чек-ин и приоритетный командный багаж.",
           cost: flightComfortCost,
           travelHours: +(flightHours + (geo.destAirport ? -0.3 : 2.0)).toFixed(1),
           available: dist >= 280,
@@ -635,7 +721,7 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
         {
           id: "flight_charter",
           label: "Собственный чартерный борт клуба",
-          subtitle: "Вылет по расписанию тренерского штаба через отдельный терминал.",
+          subtitle: "Отдельный борт (SSJ-100 / A320) по расписанию штаба через VIP-терминал.",
           cost: flightCharterCost,
           travelHours: +(charterHours + (geo.destAirport ? 0 : 1.8)).toFixed(1),
           available: dist >= 240,
@@ -654,35 +740,47 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
     {
       id: "extended",
       label: "Расширенный штаб (34 чел.)",
-      subtitle: "Дополнительные места для видеоаналитика, реабилитолога, массажистов и администратора",
-      cost: roundMoney(1200 * scaleFactor),
+      subtitle: "Видеоаналитик, реабилитолог, массажисты, пресс-офицер и администратор",
+      cost: roundMoney(1300 * scaleFactor),
     },
     {
       id: "fan_support",
-      label: "Штаб и квота гостевого сектора",
-      subtitle: "Расширенный штаб и выделенная квота билетов на выезд для болельщиков клуба",
-      cost: roundMoney(3200 * scaleFactor),
+      label: "Штаб и субсидия гостевого сектора",
+      subtitle: "Расширенный штаб и выкуп квоты билетов + автобусов для выездных болельщиков",
+      cost: roundMoney(3500 * scaleFactor),
+    },
+    {
+      id: "vip_board",
+      label: "Полный клубный десант (руководство + фанаты)",
+      subtitle: "Весь штаб, президент/совет директоров, ветераны клуба и квота гостевого сектора",
+      cost: roundMoney(5400 * scaleFactor),
     },
   ];
 
   const hotelOptions: LogisticsOptionCatalog["hotelOptions"] = [
     {
       id: "economy_3",
-      label: `«${hp}» 3★ (Стандарт / у вокзала)`,
+      label: `«${hp}» 3★ (Городской стандарт)`,
       subtitle: "Стандартные номера в городской застройке неподалёку от вокзала",
-      baseCost: roundMoney(1400 * scaleFactor),
+      baseCost: roundMoney(1100 * scaleFactor),
     },
     {
       id: "business_4",
       label: `«${hp} Арена» 4★ (Бизнес-отель)`,
-      subtitle: "10–15 минут до стадиона, выделенный этаж и конференц-зал для командных разборов",
-      baseCost: roundMoney(3200 * scaleFactor),
+      subtitle: "10–15 минут до стадиона, выделенный этаж и конференц-зал для разборов",
+      baseCost: roundMoney(2500 * scaleFactor),
+    },
+    {
+      id: "suburban_sanatorium",
+      label: `Загородный спорт-пансионат «${hp} Бор»`,
+      subtitle: "Закрытая зелёная территория за городом, лесной воздух и собственный медблок",
+      baseCost: roundMoney(3400 * scaleFactor),
     },
     {
       id: "resort_5",
       label: `Резиденция «${hp} Премиум» 5★ SPA`,
-      subtitle: "Закрытое охраняемое крыло, бассейн, сауна и восстановительная зона",
-      baseCost: roundMoney(6800 * scaleFactor),
+      subtitle: "Охраняемое VIP-крыло, бассейн, сауна, массажные кабинеты и лаунж-зона",
+      baseCost: roundMoney(5400 * scaleFactor),
     },
   ];
 
@@ -691,13 +789,13 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
         {
           id: "matchday",
           label: "Сбор на арене за 4 часа до игры",
-          subtitle: "Без ночёвки в гостинице, выезд на матч в день игры",
+          subtitle: "Без ночёвки в гостинице, выезд в день матча",
           hotelMultiplier: 0.35,
         },
         {
           id: "minus_1",
           label: "Заезд на базу или в отель накануне вечером",
-          subtitle: "Сбор команды с ночёвкой и общим предматчевым утром",
+          subtitle: "Общий ужин, ночёвка на месте и утренняя установка",
           hotelMultiplier: 1.0,
         },
       ]
@@ -705,7 +803,7 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
         {
           id: "matchday",
           label: "Прибытие в день матча утром",
-          subtitle: "Приезд в город игры утром в день матча (тариф отеля ×0.65)",
+          subtitle: "Приезд утром в день игры (дневное размещение ×0.65)",
           hotelMultiplier: 0.65,
         },
         {
@@ -720,26 +818,39 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
           subtitle: `Заезд за два дня до игры (дистанция ${dist} км, сдвиг поясов ${geo.timezoneShiftH} ч)`,
           hotelMultiplier: 1.75,
         },
+        {
+          id: "minus_3",
+          label: "Выездной мини-сбор за 3 суток до матча",
+          subtitle: `Полноценный 3-дневный цикл на месте проведения игры (${dist} км, сдвиг ${geo.timezoneShiftH} ч)`,
+          hotelMultiplier: 2.45,
+          available: dist >= 300,
+        },
       ];
 
   const cateringOptions: LogisticsOptionCatalog["cateringOptions"] = [
     {
       id: "hotel_buffet",
       label: "Общий ресторан отеля (стандарт)",
-      subtitle: "Обычный шведский стол отеля по стандартному меню",
+      subtitle: "Шведский стол гостиницы по стандартному меню",
       cost: 0,
     },
     {
       id: "sport_menu",
       label: "Спорт-меню от клубного диетолога",
-      subtitle: "Согласованное спортивное питание по графику приёмов пищи",
-      cost: roundMoney(900 * scaleFactor),
+      subtitle: "Согласованный углеводный рацион, бульоны и график питьевого режима",
+      cost: roundMoney(850 * scaleFactor),
     },
     {
       id: "club_chef",
       label: "Выездной шеф-повар клуба и своя вода",
-      subtitle: "Приготовление блюд клубным поваром из привезённых продуктов",
-      cost: roundMoney(2200 * scaleFactor),
+      subtitle: "Приготовление всех блюд поваром команды из привезённых продуктов",
+      cost: roundMoney(2100 * scaleFactor),
+    },
+    {
+      id: "molecular_recovery",
+      label: "Индивидуальные боксы + нутрициолог",
+      subtitle: "Персональное меню под каждого игрока, электролиты, коктейли и ночной рацион",
+      cost: roundMoney(3100 * scaleFactor),
     },
   ];
 
@@ -753,8 +864,41 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
     {
       id: "physio_mobile",
       label: "Массажисты и выездное физио-оборудование",
-      subtitle: "Бригада массажистов и мобильное оборудование для восстановления в отеле",
-      cost: roundMoney(1500 * scaleFactor),
+      subtitle: "Бригада массажистов и мобильные аппараты для восстановления в номерах",
+      cost: roundMoney(1400 * scaleFactor),
+    },
+    {
+      id: "cryo_lab",
+      label: "Мобильная крио-лаборатория и NormaTec",
+      subtitle: "Лимфодренажные сапоги, портативная криоустановка и мониторинг лактата",
+      cost: roundMoney(2800 * scaleFactor),
+    },
+  ];
+
+  const atmosphereOptions: LogisticsOptionCatalog["atmosphereOptions"] = [
+    {
+      id: "strict_regime",
+      label: "Закрытый режим («казарма»)",
+      subtitle: "Ранний отбой, минимум контактов и строгая концентрация на тактике",
+      cost: 0,
+    },
+    {
+      id: "team_dinner",
+      label: "Общий командный ужин накануне игры",
+      subtitle: "Неформальный сбор всех игроков и штаба в отдельном зале ресторана",
+      cost: roundMoney(850 * scaleFactor),
+    },
+    {
+      id: "media_open",
+      label: "Медиа-выезд (съёмка влога и закулисье)",
+      subtitle: "Клубный оператор и пресс-служба освещают дорогу, отель и атмосферу команды",
+      cost: roundMoney(650 * scaleFactor),
+    },
+    {
+      id: "family_guests",
+      label: "Выезд с семьями и жёнами игроков",
+      subtitle: "Размещение близких в соседнем блоке отеля и совместное свободное время",
+      cost: roundMoney(1700 * scaleFactor),
     },
   ];
 
@@ -763,13 +907,19 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
       id: "rented_bus",
       label: "Арендованный местный автобус",
       subtitle: "Трансфер по городу в общем дорожном потоке",
-      cost: roundMoney(500 * scaleFactor),
+      cost: roundMoney(450 * scaleFactor),
+    },
+    {
+      id: "branded_coach",
+      label: "Перегон клубного лайнера / VIP-шаттлы",
+      subtitle: "Привычный командный автобус или бизнес-шаттлы с логотипами клуба",
+      cost: roundMoney(1150 * scaleFactor),
     },
     {
       id: "escort",
-      label: "Клубный лайнер с сопровождением ГИБДД",
-      subtitle: "Выделенный коридор от отеля до арены в сопровождении патруля",
-      cost: roundMoney(1800 * scaleFactor),
+      label: "Лайнер с экипажем сопровождения ГИБДД",
+      subtitle: "Приоритетный проезд от гостиницы к раздевалке арены с патрулём",
+      cost: roundMoney(1950 * scaleFactor),
     },
   ];
 
@@ -777,14 +927,20 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
     {
       id: "none",
       label: "Без выездной тренировки",
-      subtitle: "Утренняя прогулка и разминка в расположении отеля",
+      subtitle: "Утренняя прогулка и лёгкая растяжка в расположении отеля",
       cost: 0,
     },
     {
+      id: "local_academy",
+      label: "Занятие на поле местной академии",
+      subtitle: "Аренда тренировочного поля в городе матча на 60 минут",
+      cost: roundMoney(850 * scaleFactor),
+    },
+    {
       id: "rent_pitch",
-      label: "Аренда поля и проба газона (MD-1)",
-      subtitle: "Предыгровая тренировка на местном поле или главном газоне арены",
-      cost: roundMoney(1500 * scaleFactor),
+      label: "Официальная проба газона арены (MD-1)",
+      subtitle: "Тренировка накануне матча непосредственно на стадионе проведения игры",
+      cost: roundMoney(1900 * scaleFactor),
     },
   ];
 
@@ -797,9 +953,54 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
     },
     {
       id: "backup_plan",
-      label: "Резервная бронь РЖД / подменный транспорт и страховка",
-      subtitle: "Дублирующие билеты, резервный транспорт и страховка спортивного багажа",
+      label: "Резервная бронь РЖД / страховка багажа",
+      subtitle: "Дублирующие железнодорожные билеты и страховка спортивных баулов",
       cost: roundMoney(1100 * scaleFactor),
+    },
+    {
+      id: "standby_charter",
+      label: "Диспетчер 24/7 + дежурный резервный транспорт",
+      subtitle: "Закреплённый подменный транспорт/борт на случай закрытия неба и дубль экипировки",
+      cost: roundMoney(4200 * scaleFactor),
+    },
+  ];
+
+  const extraOptions: LogisticsOptionCatalog["extraOptions"] = [
+    {
+      id: "barista_coffee",
+      label: "Выездная кофейная станция",
+      subtitle: "Свежемолотый эспрессо, фильтр-кофе и матча-бар для команды перед установкой",
+      cost: roundMoney(350 * scaleFactor),
+    },
+    {
+      id: "acoustic_isolation",
+      label: "Тихий этаж: шумоизоляция и блэкаут",
+      subtitle: "Ортопедические подушки, плотные шторы и звукоизоляция коридора в гостинице",
+      cost: roundMoney(750 * scaleFactor),
+    },
+    {
+      id: "security_guard",
+      label: "Ночная охрана периметра отеля",
+      subtitle: "Частная служба безопасности дежурит у корпуса и выходов всю ночь перед матчем",
+      cost: roundMoney(1350 * scaleFactor),
+    },
+    {
+      id: "post_match_recovery",
+      label: "Восстановительный буфет в раздевалку",
+      subtitle: "Горячие блюда, паста и рекавери-напитки сразу после финального свистка",
+      cost: roundMoney(800 * scaleFactor),
+    },
+    {
+      id: "fan_autograph",
+      label: "Автограф-сессия с местными детьми",
+      subtitle: "25-минутная встреча с юными футболистами и фанатами в холле отеля",
+      cost: roundMoney(550 * scaleFactor),
+    },
+    {
+      id: "psychologist_session",
+      label: "Спортивный психолог на выезде",
+      subtitle: "Индивидуальная и командная ментальная настройка перед игрой",
+      cost: roundMoney(950 * scaleFactor),
     },
   ];
 
@@ -822,9 +1023,11 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
     arrivalOptions,
     cateringOptions,
     medicalOptions,
+    atmosphereOptions,
     localTransferOptions,
     trainingPitchOptions,
     insuranceOptions,
+    extraOptions,
   };
 }
 
@@ -845,9 +1048,17 @@ export function sanitizeSelection(catalog: LogisticsOptionCatalog, rawSel: Parti
   const arr = pickValid(catalog.arrivalOptions, rawSel?.arrival, "minus_1");
   const cat = pickValid(catalog.cateringOptions, rawSel?.catering, "sport_menu");
   const med = pickValid(catalog.medicalOptions, rawSel?.medical, "standard_kit");
+  const atm = pickValid(catalog.atmosphereOptions, rawSel?.atmosphere, "strict_regime");
   const loc = pickValid(catalog.localTransferOptions, rawSel?.localTransfer, "rented_bus");
-  const trn = pickValid(catalog.trainingPitchOptions, rawSel?.trainingPitch, "none");
+  const rawPitch = (rawSel?.trainingPitch as string) === "stadium_recon" ? "rent_pitch" : rawSel?.trainingPitch;
+  const trn = pickValid(catalog.trainingPitchOptions, rawPitch, "none");
   const ins = pickValid(catalog.insuranceOptions, rawSel?.insurance, "none");
+
+  const extras: Partial<Record<TripExtraId, boolean>> = {};
+  const rawExtras = rawSel?.extras && typeof rawSel.extras === "object" ? rawSel.extras : {};
+  for (const ex of catalog.extraOptions) {
+    if ((rawExtras as any)[ex.id] === true) extras[ex.id] = true;
+  }
 
   const kp = rawSel?.kitPrep || ({} as any);
   return {
@@ -857,26 +1068,36 @@ export function sanitizeSelection(catalog: LogisticsOptionCatalog, rawSel: Parti
     arrival: arr.id as ArrivalWindowId,
     catering: cat.id as CateringTierId,
     medical: med.id as MedicalTierId,
+    atmosphere: atm.id as AtmosphereTierId,
     localTransfer: loc.id as LocalTransferId,
     trainingPitch: trn.id as TrainingPitchId,
     insurance: ins.id as InsuranceTierId,
+    extras,
     kitPrep: {
       reserveKit: kp.reserveKit !== false,
       weatherGear: kp.weatherGear !== false,
       studsCheck: kp.studsCheck !== false,
       docsVerified: kp.docsVerified !== false,
+      videoGear: kp.videoGear !== false,
+      matchBalls: kp.matchBalls !== false,
     },
+    customNote: sanitizeCustomNote(rawSel?.customNote),
   };
 }
 
 function computeInternalIncidentRisk(catalog: LogisticsOptionCatalog, sel: AwayLogisticsSelection): number {
   let trRisk = 5;
   if (sel.transport === "local_bus") trRisk = 5;
+  else if (sel.transport === "local_minivans") trRisk = 3;
   else if (sel.transport === "local_camp") trRisk = 2;
   else if (sel.transport === "bus") trRisk = catalog.distKm > 450 ? 20 : 10;
+  else if (sel.transport === "train_platzkart") trRisk = catalog.distKm > 1800 ? 12 : 7;
   else if (sel.transport === "train_coupe") trRisk = catalog.distKm > 2500 ? 6 : 3;
   else if (sel.transport === "train_sv") trRisk = catalog.distKm > 2500 ? 4 : 2;
-  else if (sel.transport === "flight_regular") {
+  else if (sel.transport === "combo_air_rail") {
+    const skyExtra = catalog.skyStatus.droneRisk || catalog.skyStatus.weatherRisk ? 10 : 0;
+    trRisk = 8 + skyExtra;
+  } else if (sel.transport === "flight_regular") {
     const skyExtra = !catalog.destAirport ? (catalog.skyStatus.droneRisk || catalog.skyStatus.weatherRisk ? 18 : 10) : (catalog.skyStatus.droneRisk && catalog.skyStatus.weatherRisk ? 22 : catalog.skyStatus.droneRisk ? 14 : catalog.skyStatus.weatherRisk ? 11 : 0);
     trRisk = (catalog.destAirport ? 12 : 20) + skyExtra;
   } else if (sel.transport === "flight_comfort") {
@@ -887,14 +1108,19 @@ function computeInternalIncidentRisk(catalog: LogisticsOptionCatalog, sel: AwayL
     trRisk = 2 + Math.round(skyExtra * 0.45);
   }
 
-  const hotRisk = sel.hotel === "economy_3" ? 16 : sel.hotel === "business_4" ? 5 : 1;
+  let hotRisk = sel.hotel === "economy_3" ? 16 : sel.hotel === "business_4" ? 5 : 2;
+  if (sel.extras?.security_guard || sel.extras?.acoustic_isolation) {
+    hotRisk = Math.max(1, hotRisk - 6);
+  }
   const catRisk = sel.catering === "hotel_buffet" ? 10 : sel.catering === "sport_menu" ? 2 : 0;
-  const locRisk = sel.localTransfer === "rented_bus" ? 10 : 0;
+  const locRisk = sel.localTransfer === "rented_bus" ? 10 : sel.localTransfer === "branded_coach" ? 4 : 0;
+  const atmRisk = sel.atmosphere === "family_guests" ? 5 : sel.atmosphere === "media_open" ? 4 : 0;
   const kp = sel.kitPrep;
-  const missingKit = [kp.reserveKit, kp.weatherGear, kp.studsCheck, kp.docsVerified].filter((v) => !v).length;
+  const missingKit = [kp.reserveKit, kp.weatherGear, kp.studsCheck, kp.docsVerified, kp.videoGear, kp.matchBalls].filter((v) => !v).length;
 
-  let raw = trRisk + hotRisk + catRisk + locRisk + missingKit * 6;
-  if (sel.insurance === "backup_plan") raw = Math.round(raw * 0.25);
+  let raw = trRisk + hotRisk + catRisk + locRisk + atmRisk + missingKit * 5;
+  if (sel.insurance === "backup_plan") raw = Math.round(raw * 0.35);
+  else if (sel.insurance === "standby_charter") raw = Math.round(raw * 0.1);
   return Math.round(clampNum(raw, 1, 75));
 }
 
@@ -915,20 +1141,30 @@ export function computeLogisticsPlanMeta(
   const arr = catalog.arrivalOptions.find((x) => x.id === sel.arrival) || catalog.arrivalOptions[0];
   const cat = catalog.cateringOptions.find((x) => x.id === sel.catering) || catalog.cateringOptions[0];
   const med = catalog.medicalOptions.find((x) => x.id === sel.medical) || catalog.medicalOptions[0];
+  const atm = catalog.atmosphereOptions.find((x) => x.id === sel.atmosphere) || catalog.atmosphereOptions[0];
   const loc = catalog.localTransferOptions.find((x) => x.id === sel.localTransfer) || catalog.localTransferOptions[0];
   const trn = catalog.trainingPitchOptions.find((x) => x.id === sel.trainingPitch) || catalog.trainingPitchOptions[0];
   const ins = catalog.insuranceOptions.find((x) => x.id === sel.insurance) || catalog.insuranceOptions[0];
 
+  const pickedExtras = catalog.extraOptions.filter((ex) => !!sel.extras?.[ex.id]);
+  const extrasDirectCost = pickedExtras.reduce((acc, ex) => acc + ex.cost, 0);
+
   const hotelCost = roundMoney(hot.baseCost * arr.hotelMultiplier);
-  const totalCost = roundMoney(tr.cost + del.cost + hotelCost + cat.cost + med.cost + loc.cost + trn.cost + ins.cost);
+  const totalCost = roundMoney(
+    tr.cost + del.cost + hotelCost + cat.cost + med.cost + atm.cost + loc.cost + trn.cost + ins.cost + extrasDirectCost
+  );
 
   const missingLabels: string[] = [];
   if (!sel.kitPrep.reserveKit) missingLabels.push("резервный комплект формы");
   if (!sel.kitPrep.weatherGear) missingLabels.push("погодная экипировка");
   if (!sel.kitPrep.studsCheck) missingLabels.push("проверка шипов под газон");
   if (!sel.kitPrep.docsVerified) missingLabels.push("документы и допуски делегации");
+  if (!sel.kitPrep.videoGear) missingLabels.push("видеооборудование и связь штаба");
+  if (!sel.kitPrep.matchBalls) missingLabels.push("мячи и тренировочный инвентарь");
 
-  const summaryLine = `${tr.label} · ${hot.label} · ${arr.label}${del.id === "fan_support" ? " · Гостевой сектор" : ""}`;
+  const fanTag = del.id === "fan_support" ? " · Гостевой сектор" : del.id === "vip_board" ? " · Руководство + фанаты" : "";
+  const summaryLine = `${tr.label} · ${hot.label} · ${arr.label}${fanTag}`;
+
   const incText = existingIncident && !existingIncident.resolved
     ? ` Дорожная накладка (не устранена): ${existingIncident.title} — ${existingIncident.description}`
     : existingIncident && existingIncident.resolved
@@ -936,12 +1172,16 @@ export function computeLogisticsPlanMeta(
       : "";
   const kitText = missingLabels.length
     ? ` Не отмечены в чек-листе: ${missingLabels.join(", ")}.`
-    : " Чек-лист экипировки и документов выполнен полностью (4/4).";
+    : " Чек-лист инвентаря и документов выполнен полностью (6/6).";
 
+  const extrasText = pickedExtras.length
+    ? ` Дополнительные опции: ${pickedExtras.map((x) => x.label).join(", ")}.`
+    : "";
+  const noteText = sel.customNote ? ` Особое поручение руководителя: «${sel.customNote}».` : "";
   const wPart = weatherStr ? ` Погода в день матча: ${weatherStr}.` : "";
   const skyPart = catalog.skyStatus?.headline ? ` Дорожная и воздушная обстановка: ${catalog.skyStatus.headline}.` : "";
 
-  const factualSummary = `Маршрут: ${catalog.originCity} → ${catalog.destCity} (${catalog.distKm} км${catalog.timezoneShiftH ? `, разница часовых поясов ${catalog.timezoneShiftH} ч` : ""}).${wPart}${skyPart} Транспорт: ${tr.label} (~${tr.travelHours} ч). Заезд: ${arr.label}. Проживание: ${hot.label}. Питание: ${cat.label}. Медицина: ${med.label}. Трансфер в городе: ${loc.label}. Поле накануне: ${trn.label}. Резервный план: ${ins.label}. Делегация: ${del.label}.${incText}${kitText}`;
+  const factualSummary = `Маршрут: ${catalog.originCity} → ${catalog.destCity} (${catalog.distKm} км${catalog.timezoneShiftH ? `, разница часовых поясов ${catalog.timezoneShiftH} ч` : ""}).${wPart}${skyPart} Транспорт: ${tr.label} (~${tr.travelHours} ч). Заезд: ${arr.label}. Проживание: ${hot.label}. Питание: ${cat.label}. Медицина: ${med.label}. Режим и атмосфера: ${atm.label}. Трансфер в городе: ${loc.label}. Поле и разведка: ${trn.label}. Резервный план: ${ins.label}. Делегация: ${del.label}.${extrasText}${noteText}${incText}${kitText}`;
 
   return {
     totalCost,
@@ -956,13 +1196,13 @@ function rollTravelIncident(catalog: LogisticsOptionCatalog, sel: AwayLogisticsS
   if (roll >= riskPercent) return null;
 
   const pool: Omit<TravelIncident, "id" | "resolved">[] = [];
-  const isFlight = sel.transport === "flight_regular" || sel.transport === "flight_comfort" || sel.transport === "flight_charter";
+  const isFlight = sel.transport === "flight_regular" || sel.transport === "flight_comfort" || sel.transport === "flight_charter" || sel.transport === "combo_air_rail";
   if (isFlight) {
     if (catalog.skyStatus?.droneRisk) {
       pool.push({
         title: "Закрытие аэропорта — план «Ковёр»",
         description: `В воздушной зоне г. ${catalog.destCity} или аэропорту вылета ввели временные ограничения. Авиарейс задержан или ушёл на запасной аэродром.`,
-        fixCost: roundMoney((catalog.canUseRail ? 2800 : 3800) * catalog.scaleFactor),
+        fixCost: roundMoney((catalog.canUseRail ? 2400 : 3400) * catalog.scaleFactor),
         fixLabel: catalog.canUseRail
           ? "Экстренно пересадить команду в купе ближайшего поезда и подать автобус на вокзал"
           : "Зафрахтовать резервный борт после снятия ограничений и VIP-трансфер",
@@ -972,32 +1212,47 @@ function rollTravelIncident(catalog: LogisticsOptionCatalog, sel: AwayLogisticsS
       pool.push({
         title: "Задержка вылета по метеоусловиям",
         description: `Аэропорт г. ${catalog.destCity} приостановил приём судов по погоде, команда задержалась в терминале на 4.5 часа.`,
-        fixCost: roundMoney(2400 * catalog.scaleFactor),
+        fixCost: roundMoney(2100 * catalog.scaleFactor),
         fixLabel: "Оплатить бизнес-зал с зонами отдыха и ускоренный трансфер до отеля",
       });
     }
-    if (sel.transport !== "flight_charter") {
+    if (sel.transport === "combo_air_rail") {
+      pool.push({
+        title: "Сбой стыковки между аэропортом и экспрессом",
+        description: "Вылет сдвинулся на час, и команда не успевала на запланированный рейс «Ласточки».",
+        fixCost: roundMoney(1750 * catalog.scaleFactor),
+        fixLabel: "Заказать подачу частного парка микроавтобусов прямо к выходу терминала",
+      });
+    } else if (sel.transport !== "flight_charter") {
       pool.push({
         title: "Задержка рейса и досмотр спортивного багажа",
         description: `Вылет в г. ${catalog.destCity} сдвинулся на 2.5 часа, команда добралась до отеля поздней ночью.`,
-        fixCost: roundMoney(2100 * catalog.scaleFactor),
+        fixCost: roundMoney(1900 * catalog.scaleFactor),
         fixLabel: "Заказать приоритетную доставку баулов и восстановление в отеле",
       });
     }
+  }
+  if (sel.transport === "train_platzkart") {
+    pool.push({
+      title: "Шум в общем вагоне и ночные остановки",
+      description: "Соседние пассажиры в плацкартном вагоне и яркий свет на станциях мешали игрокам выспаться в дороге.",
+      fixCost: roundMoney(1600 * catalog.scaleFactor),
+      fixLabel: "Снять тихие номера дневного отдыха по прибытии и устроить восстановительный сон",
+    });
   }
   if (sel.transport === "bus" && catalog.distKm > 300) {
     pool.push({
       title: "Многокилометровый затор на трассе",
       description: `Клубный автобус простоял 3 часа на ремонте трассы по пути в г. ${catalog.destCity}.`,
-      fixCost: roundMoney(1800 * catalog.scaleFactor),
+      fixCost: roundMoney(1650 * catalog.scaleFactor),
       fixLabel: "Арендовать зал ЛФК и восстановительную зону в отеле",
     });
   }
-  if (sel.hotel === "economy_3") {
+  if (sel.hotel === "economy_3" && !sel.extras?.security_guard && !sel.extras?.acoustic_isolation) {
     pool.push({
-      title: "Шумное мероприятие в гостинице 3★",
+      title: "Шумное мероприятие / салют у гостиницы",
       description: "В соседнем зале отеля допоздна проходило мероприятие, нарушившее тихий режим команды.",
-      fixCost: roundMoney(2400 * catalog.scaleFactor),
+      fixCost: roundMoney(2200 * catalog.scaleFactor),
       fixLabel: "Переселить основу в тихое крыло или соседний бизнес-отель",
     });
   }
@@ -1005,7 +1260,7 @@ function rollTravelIncident(catalog: LogisticsOptionCatalog, sel: AwayLogisticsS
     pool.push({
       title: "Сбой в питании делегации",
       description: "Ужин в общем ресторане отеля подали с задержкой и без привычного спортивного рациона.",
-      fixCost: roundMoney(1400 * catalog.scaleFactor),
+      fixCost: roundMoney(1300 * catalog.scaleFactor),
       fixLabel: "Закупить спортивное питание и заказать отдельный кейтеринг",
     });
   }
@@ -1013,16 +1268,24 @@ function rollTravelIncident(catalog: LogisticsOptionCatalog, sel: AwayLogisticsS
     pool.push({
       title: "Пробка на подъезде к стадиону",
       description: "Арендованный автобус попал в затор перед стадионом, время на предматчевую разминку сократилось.",
-      fixCost: roundMoney(1600 * catalog.scaleFactor),
+      fixCost: roundMoney(1450 * catalog.scaleFactor),
       fixLabel: "Согласовать альтернативный подъезд к арене через дежурного инспектора",
     });
   }
-  if (!sel.kitPrep.studsCheck || !sel.kitPrep.weatherGear) {
+  if (sel.atmosphere === "media_open") {
     pool.push({
-      title: "Накладка с бутсами и термоэкипировкой",
-      description: "Перед выездом не были подготовлены сменные шипы под газон и дополнительная экипировка по погоде.",
-      fixCost: roundMoney(1300 * catalog.scaleFactor),
-      fixLabel: "Докупить нужные шипы и экипировку в городе матча",
+      title: "Незапланированный ажиотаж в холле отеля",
+      description: "После открытого влога у гостиницы собралась толпа блогеров и местных болельщиков.",
+      fixCost: roundMoney(1100 * catalog.scaleFactor),
+      fixLabel: "Выставить охрану у лифтов и перевести команду на закрытый выход",
+    });
+  }
+  if (!sel.kitPrep.studsCheck || !sel.kitPrep.weatherGear || !sel.kitPrep.videoGear) {
+    pool.push({
+      title: "Накладка с экипировкой и оборудованием",
+      description: "При проверке багажа выяснилось, что часть шипов, утепления или штабной техники осталась на базе.",
+      fixCost: roundMoney(1250 * catalog.scaleFactor),
+      fixLabel: "Докупить недостающую экипировку и арендовать инвентарь на месте",
     });
   }
 
@@ -1030,7 +1293,7 @@ function rollTravelIncident(catalog: LogisticsOptionCatalog, sel: AwayLogisticsS
     pool.push({
       title: "Заминка при заселении и разборе багажа",
       description: "Задержка с расселением в гостинице сдвинула вечернее командное собрание на час.",
-      fixCost: roundMoney(1500 * catalog.scaleFactor),
+      fixCost: roundMoney(1350 * catalog.scaleFactor),
       fixLabel: "Привлечь локального координатора для ускоренного заселения",
     });
   }
@@ -1093,7 +1356,7 @@ function buildFactualTeamLogisticsDossier(
   }
 
   const signature = `unorg:${f.id}:${tid}:${geo.originCity}:${geo.destCity}:${geo.distKm}:${wStr}`;
-  const dossier = `Маршрут: ${geo.originCity} → ${geo.destCity} (${geo.distKm} км${geo.timezoneShiftH ? `, разница поясов ${geo.timezoneShiftH} ч` : ""}).${wStr ? ` Погода на стадионе: ${wStr}.` : ""} Клуб не организовал выездную логистику заранее: команда добиралась экстренным спонтанным способом в последний момент без заранее забронированного чартера/СВ, гостиницы с восстановлением, спецменю и предыгровой подготовки на месте.`;
+  const dossier = `Маршрут: ${geo.originCity} → ${geo.destCity} (${geo.distKm} км${geo.timezoneShiftH ? `, разница поясов ${geo.timezoneShiftH} ч` : ""}).${wStr ? ` Погода на стадионе: ${wStr}.` : ""} Клуб не организовал выездную логистику заранее: команда добиралась экстренным спонтанным способом в последний момент без заранее забронированного транспорта, гостиницы с восстановлением, спецменю и предыгровой подготовки на месте.`;
   return {
     organized: false,
     aiManaged: false,
@@ -1105,22 +1368,22 @@ function buildFactualTeamLogisticsDossier(
 }
 
 const LOGISTICS_AI_SYS = `Ты — спортивный физиолог и аналитик профессиональной футбольной лиги.
-Твоя задача — оценить, как реальные условия выездной логистики повлияли на физическую готовность, сон, восстановление, игровой тонус и выносливость команды в предстоящем матче.
+Твоя задача — оценить, как реальные условия выездной логистики повлияли на физическую готовность, сон, психологический настрой, игровой тонус и выносливость команды в предстоящем матче.
 
-Учитывай совокупность обстоятельств без шаблонных формул:
-- дистанцию, время в пути, разницу часовых поясов и соответствие окна заезда;
-- тип транспорта и обстановку на маршруте (погода, ограничения «Ковёр», отсутствие прямого аэропорта, пересадки, страховка/резерв);
-- условия проживания, питания, медицинского восстановления, трансфера к стадиону и опробования газона;
-- наличие квоты гостевых болельщиков;
-- полноту экипировки и допусков, а также наличие/устранение дорожных накладок;
-- характер матча и погодные условия в городе проведения.
+Учитывай все детали комплексно и живо, без шаблонных правил:
+- дистанцию, время в пути, разницу часовых поясов и соответствие выбранного окна заезда;
+- транспорт (включая плацкарт, купе, СВ, комбо-маршрут авиа+поезд, чартер, минивэны или загородную базу) и обстановку на маршруте («Ковёр», погода, отсутствие прямого аэропорта, страховка/резерв);
+- проживание, питание, медицинскую аппаратуру (крио, NormaTec), режим и атмосферу (казарма, командный ужин, медиа-влог, приезд семей);
+- трансфер к арене и предматчевую тренировку на выезде;
+- дополнительные сервисы (кофе-станция, тихий этаж, ночная охрана, психолог, автограф-сессия, буфет после игры), полноту 6 пунктов чек-листа и особое поручение руководителя;
+- наличие или устранение дорожных накладок, а также погоду и контекст матча.
 
 Верни СТРОГО валидный JSON без лишнего текста:
 {
-  "energyDelta": целое число от -12 до 5 (влияние дороги и восстановления на стартовую свежесть игроков в %; 0 — нейтральный выезд),
-  "powerMod": число от -0.55 до 0.38 с 2 знаками после запятой (влияние на командную собранность, резкость и общий игровой тонус),
+  "energyDelta": целое число от -12 до 5 (влияние дороги, сна и восстановления на стартовую свежесть игроков в %; 0 — нейтральный выезд),
+  "powerMod": число от -0.55 до 0.38 с 2 знаками после запятой (влияние на командную собранность, резкость, настрой и игровой тонус),
   "homeEdgeMitigation": число от 0.00 до 0.10 (насколько ранняя адаптация/знакомый газон/поддержка гостевого сектора снижают преимущество поля хозяев),
-  "impactSummary": "1–2 живых предложения по-русски без указания числовых процентов, плюсов/минусов или баллов — только суть: как дорога, размещение и детали выезда сказались на состоянии команды",
+  "impactSummary": "1–2 живых предложения по-русски без указания числовых процентов, плюсов/минусов или баллов — только суть: как дорога, атмосфера, детали и размещение сказались на состоянии команды",
   "firstHalfEffect": "краткий вывод (до 15 слов) о вкате команды в первые 45 минут",
   "secondHalfEffect": "краткий вывод (до 15 слов) о выносливости во втором тайме (70–90 мин)"
 }`;
@@ -1152,10 +1415,10 @@ async function evaluateOneSideWithAi(
     const oppName = ctx.tn(oppId);
     const compTitle = ctx.compName(f.comp);
     const roleLabel = geo.role === "neutral" ? "матч на нейтральном поле" : "гостевой матч";
-    const userPrompt = `Команда: «${teamName}» (${roleLabel} против «${oppName}», турнир: ${compTitle}, дата: ${f.date || ""} ${f.time || ""}).\nСтадион: ${geo.destStadium}.\nФактическое досье выезда:\n${info.dossier}\n\nОпредели реальное влияние этого выезда на состояние и игру команды «${teamName}».`;
+    const userPrompt = `Команда: «${teamName}» (${roleLabel} против «${oppName}», турнир: ${compTitle}, дата: ${f.date || ""} ${f.time || ""}).\nСтадион: ${geo.destStadium}.\nФактическое досье выезда:\n${info.dossier}\n\nОпредели реальное влияние этого выезда на состояние, настрой и игру команды «${teamName}».`;
 
     try {
-      const exec = () => ctx.llmJSON!(LOGISTICS_AI_SYS, userPrompt, { task: "away-logistics-eval", temp: 0.45, max: 900 });
+      const exec = () => ctx.llmJSON!(LOGISTICS_AI_SYS, userPrompt, { task: "away-logistics-eval", temp: 0.48, max: 900 });
       const raw = typeof ctx.aiCtxRun === "function" ? await ctx.aiCtxRun(exec) : await exec();
       if (raw && typeof raw === "object") {
         const energyDelta = Math.round(clampNum(Number(raw.energyDelta ?? 0) || 0, -12, 5));
@@ -1442,7 +1705,11 @@ export function registerAwayLogisticsRoutes(app: Express, ctx: AwayLogisticsServ
           organized: !!(savedRaw && savedRaw.confirmedAt),
           logisticsLockAt: lockInfo.lockAt,
           logisticsLocked: lockInfo.locked,
-          saved: sanitizeClientRecord(savedRaw),
+          saved: sanitizeClientRecord(
+            savedRaw
+              ? { ...savedRaw, selection: sanitizeSelection(catalog, savedRaw.selection) }
+              : null
+          ),
           defaultSelection,
           preview: {
             totalCost: savedRaw ? savedRaw.totalCost : meta.totalCost,
@@ -1500,6 +1767,20 @@ export function registerAwayLogisticsRoutes(app: Express, ctx: AwayLogisticsServ
     const key = `${f.id}:${tid}`;
     const prevRec: AwayLogisticsRecord | undefined = db.awayLogistics[key];
     const prevPaid = Number(prevRec?.paidAmount || 0);
+    const prevNote = sanitizeCustomNote(prevRec?.selection?.customNote);
+    if (sel.customNote && sel.customNote !== prevNote) {
+      const actor = resolveActor(req);
+      const adCheck = verifyAndConsumeAdProof(
+        req.body?.adProof,
+        "logistics_note",
+        actor.actorKey,
+        true,
+        req.me?.role
+      );
+      if (!adCheck.ok) {
+        return ctx.fail(res, adCheck.error, 400);
+      }
+    }
 
     let incident: TravelIncident | null = prevRec?.incident || null;
     const baseMeta = computeLogisticsPlanMeta(catalog, sel, incident);
@@ -1518,7 +1799,11 @@ export function registerAwayLogisticsRoutes(app: Express, ctx: AwayLogisticsServ
       const internalRisk = computeInternalIncidentRisk(catalog, sel);
       incident = rollTravelIncident(catalog, sel, internalRisk, ctx.uid);
     } else if (incident && !incident.resolved) {
-      if (sel.insurance === "backup_plan" || (sel.transport === "flight_charter" && sel.hotel === "resort_5")) {
+      if (
+        sel.insurance === "standby_charter" ||
+        sel.insurance === "backup_plan" ||
+        (sel.transport === "flight_charter" && sel.hotel === "resort_5")
+      ) {
         incident = {
           ...incident,
           resolved: true,

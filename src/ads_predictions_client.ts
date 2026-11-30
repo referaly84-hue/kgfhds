@@ -4137,6 +4137,7 @@ function catLabelRu(cat: string): string {
     case 'interview': return 'Интервью';
     case 'transfers': return 'Трансферы';
     case 'morale': return 'Настроение и состав';
+    case 'logistics': return 'Логистика выездов';
     default: return cat;
   }
 }
